@@ -17,7 +17,9 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 
 - Big clock and date.
 - Current weather, sunrise and sunset, and a 6-day forecast with temperature range bars ([Open-Meteo](https://open-meteo.com), no API key).
-- Air quality: European AQI with PM2.5 and PM10. These are modelled values (CAMS), not readings from a local sensor.
+- Air quality. In Poland: the official index and measured PM2.5 from the nearest [GIOŚ](https://powietrze.gios.gov.pl)
+  station (set `giosStation`). Elsewhere, or when GIOŚ does not answer: European AQI from the CAMS model (Open-Meteo).
+  The tag shows which source it used.
 - Internet radio row with logos or initials and a live playing indicator. Use ←/→ to pick a station, OK or Play/Pause to start and stop.
 - Light and dark theme: automatic (dark during configurable night hours), always light or always dark.
   Up/Down on the remote cycles it, and the TV remembers the choice.
@@ -39,7 +41,13 @@ your stations in `app/config.js`. For a station
 logo, put the image in `app/logos/` (git-ignored) and add its path as the third item. Stream URLs can be
 found on [radio-browser.info](https://www.radio-browser.info).
 
-To preview, open `app/index.html` in a desktop browser.
+To find your nearest GIOŚ station id (put your own `lat`/`lon` in the command):
+```sh
+curl -s 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=500' | python3 -c "import json,sys,math; lat,lon=52.23,21.01; s=json.load(sys.stdin)['Lista stacji pomiarowych']; [print(x['Identyfikator stacji'], x['Nazwa stacji']) for x in sorted(s,key=lambda x:math.hypot(float(x['WGS84 φ N'])-lat,(float(x['WGS84 λ E'])-lon)*0.6))[:3]]"
+```
+
+To preview, open `app/index.html` in a desktop browser. A desktop browser blocks the GIOŚ API (CORS), so the
+preview always shows the model data.
 
 ## Install on the TV
 
@@ -119,7 +127,8 @@ with its owner's own Samsung certificate.
 - Certificate script: based on [samsung-tizen-clock-app](https://github.com/anandhuremanan/samsung-tizen-clock-app)
   `tools/make_samsung_cert.py`, MIT, see `tools/vendor/LICENSE-tv-clock`. This version fixes the parsing
   of Samsung's sign-in callback.
-- Weather and air quality: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+- Weather and air quality: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Air quality measurements in Poland:
+  [GIOŚ](https://powietrze.gios.gov.pl) (Główny Inspektorat Ochrony Środowiska).
 - Fonts (bundled in `app/fonts/`, SIL Open Font License 1.1): [Geist and Geist Mono](https://github.com/vercel/geist-font).
 - Weather icons: [Phosphor Icons](https://phosphoricons.com), Bold weight, MIT, see `app/LICENSE-phosphor-icons`.
 - Not affiliated with Samsung. Radio stream URLs and station names belong to their broadcasters.

@@ -259,16 +259,17 @@ function aqi(v) {
 function tonTemp(v) { return v <= 0 ? 'b' : v <= 12 ? 'g' : v <= 24 ? 'y' : 'r'; }
 
 // ----- pobieranie -----
-function get(url, ok, nazwa) {
+function get(url, ok, nazwa, awaryjnie) {
   var x = new XMLHttpRequest();
+  var zle = function (msg) { if (awaryjnie) awaryjnie(msg); else fail(nazwa, msg); };
   x.open('GET', url, true);
   x.timeout = 15000;
   x.onload = function () {
-    if (x.status !== 200) { fail(nazwa, 'HTTP ' + x.status); return; }
-    try { ok(JSON.parse(x.responseText)); } catch (e) { fail(nazwa, e.message); }
+    if (x.status !== 200) { zle('HTTP ' + x.status); return; }
+    try { ok(JSON.parse(x.responseText)); } catch (e) { zle(e.message); }
   };
-  x.onerror = function () { fail(nazwa, 'brak sieci'); };
-  x.ontimeout = function () { fail(nazwa, 'timeout'); };
+  x.onerror = function () { zle('brak sieci'); };
+  x.ontimeout = function () { zle('timeout'); };
   x.send();
 }
 var retry = null;
@@ -283,8 +284,39 @@ function loadAll() {
       '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&forecast_days=6', render, 'Pogoda');
-  get('https://air-quality-api.open-meteo.com/v1/air-quality?' + q +
-      '&current=pm10,pm2_5,european_aqi', renderAir, 'Powietrze');
+  loadAir(q);
+}
+
+// ----- powietrze: pomiary GIOS z najblizszej stacji (config giosStation), awaryjnie model CAMS z Open-Meteo -----
+var GIOS = 'https://api.gios.gov.pl/pjp-api/v1/rest/';
+var GIOS_IDX = ['bardzo dobry', 'dobry', 'umiarkowany', 'dostateczny', 'zły', 'bardzo zły'];
+var giosPm25 = null;                               // id czujnika PM2.5 na stacji, szukany raz
+function loadAir(q) {
+  var model = function () {
+    get('https://air-quality-api.open-meteo.com/v1/air-quality?' + q + '&current=pm10,pm2_5,european_aqi', renderAir, 'Powietrze');
+  };
+  if (!CFG.giosStation) { model(); return; }
+  get(GIOS + 'aqindex/getIndex/' + CFG.giosStation, function (d) {
+    var v = d.AqIndex['Wartość indeksu'];
+    if (!(v >= 0 && v <= 5)) throw new Error('brak indeksu');
+    var ton = v <= 1 ? 'g' : v <= 3 ? 'y' : 'r';
+    setAir(GIOS_IDX[v], ton, null, 'GIOŚ');
+    giosPm(function (pm) { setAir(GIOS_IDX[v], ton, pm, 'GIOŚ'); });
+  }, 'Powietrze', model);
+}
+function giosPm(gotowe) {
+  var dane = function () {
+    get(GIOS + 'data/getData/' + giosPm25 + '?size=3', function (d) {
+      var l = d['Lista danych pomiarowych'] || [];
+      for (var i = 0; i < l.length; i++) if (typeof l[i]['Wartość'] === 'number') { gotowe(l[i]['Wartość']); return; }
+    }, 'PM2.5', function () {});
+  };
+  if (giosPm25) { dane(); return; }
+  get(GIOS + 'station/sensors/' + CFG.giosStation, function (d) {
+    var l = [];
+    for (var k in d) if (k.charAt(0) !== '@' && d[k] && d[k].length) l = d[k];
+    for (var i = 0; i < l.length; i++) if (l[i]['Wskaźnik - kod'] === 'PM2.5') { giosPm25 = +l[i]['Identyfikator stanowiska']; dane(); return; }
+  }, 'PM2.5', function () {});
 }
 
 // ----- rysowanie -----
@@ -328,15 +360,20 @@ function render(d) {
   }
   $('days').innerHTML = html;
   var n = new Date();
-  $('status').textContent = 'Aktualizacja ' + n.getHours() + ':' + pad(n.getMinutes()) + ' · dane: Open-Meteo';
+  $('status').textContent = 'Aktualizacja ' + n.getHours() + ':' + pad(n.getMinutes()) + ' · dane: Open-Meteo' + (CFG.giosStation ? ', GIOŚ' : '');
 }
 
 function renderAir(d) {
   var c = d.current, a = aqi(c.european_aqi);
-  powietrze = a ? '<span class="tag ' + a[1] + '">Powietrze: ' + a[0] + ' · PM2.5 ' + Math.round(c.pm2_5) + '</span>' : '';
+  if (a) setAir(a[0], a[1], c.pm2_5, 'model');
+}
+// nazwa i zrodlo pochodza z tego pliku, pm to liczba - do innerHTML nie trafia tekst z sieci
+function setAir(nazwa, ton, pm, zrodlo) {
+  powietrze = '<span class="tag ' + ton + '">Powietrze: ' + nazwa +
+    (typeof pm === 'number' ? ' · PM2.5 ' + Math.round(pm) : '') + ' · ' + zrodlo + '</span>';
   var stary = $('meta').getElementsByClassName('tag')[0];
   if (stary) stary.parentNode.removeChild(stary);
-  if (powietrze) $('meta').insertAdjacentHTML('beforeend', powietrze);
+  $('meta').insertAdjacentHTML('beforeend', powietrze);
 }
 
 // ----- przelaczanie motywu (strzalka gora/dol) -----
