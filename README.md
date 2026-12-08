@@ -1,0 +1,105 @@
+# samsung-tv-ekran
+
+A full-screen **clock, weather and internet radio** app for Samsung Smart TVs (Tizen), plus a way to
+sign and install it **from an Apple Silicon Mac without Tizen Studio's IDE and without Rosetta**.
+
+![Ekran on a TV, example config (Warsaw)](docs/screenshot.png)
+
+Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-screen text is Polish.
+
+## Features
+
+- Big clock and date.
+- Current weather, the next 12 hours, 5-day forecast, sunrise and sunset ([Open-Meteo](https://open-meteo.com), no API key).
+- Air quality: European AQI with PM2.5 and PM10. These are modelled values (CAMS), not readings from a local sensor.
+- Internet radio row with logos or initials. Use ←/→ to pick a station, OK or Play/Pause to start and stop.
+- Night mode (dimmed) between configurable hours.
+- Subtle pixel shift every 2 minutes.
+- Blocks the TV's own screensaver while the app is open.
+- Written for the old Tizen 5 browser engine: ES5, no flex `gap`, no build step.
+
+The app is not a system screensaver, because Tizen doesn't allow third-party ones. It's an app you open,
+and Back closes it.
+
+## Configure
+
+```sh
+cp app/config.example.js app/config.js     # git-ignored
+```
+
+Set your place name, `lat`/`lon`, the night-mode hours and your stations in `app/config.js`. For a station
+logo, put the image in `app/logos/` (git-ignored) and add its path as the third item. Stream URLs can be
+found on [radio-browser.info](https://www.radio-browser.info).
+
+To preview, open `app/index.html` in a desktop browser.
+
+## Install on the TV
+
+### 1. TV: Developer Mode
+Open **Apps**, type `1 2 3 4 5` on the remote, turn **Developer mode** on and set **Host PC IP** to
+your Mac's IP. Then restart the TV.
+
+### 2. Mac: tools (Apple Silicon, no Rosetta)
+- Java: `brew install openjdk@17`
+- Samsung's `tizen` CLI is Java, so it runs natively. Download these packages from
+  `https://download.tizen.org/sdk/tizenstudio/official/binary/`:
+  - `new-common-cli_2.5.107_macos-64.zip`
+  - `new-web-cli_2.5.107_macos-64.zip`
+  - `sdk-utils_0.2.26_macos-64.zip`
+  - `sdk-utils-core_0.2.26_macos-64.zip`
+
+  Then:
+  ```sh
+  mkdir -p ~/tizen-studio ~/tizen-studio-data
+  for z in *.zip; do unzip -q -o "$z" -d x; done && cp -R x/data/. ~/tizen-studio/
+  printf 'TIZEN_SDK_INSTALLED_PATH=%s\nTIZEN_SDK_DATA_PATH=%s\nJDK_PATH=\n' ~/tizen-studio ~/tizen-studio-data > ~/tizen-studio/sdk.info
+  export PATH=/opt/homebrew/opt/openjdk@17/bin:$PATH
+  ~/tizen-studio/tools/ide/bin/tizen cli-config "profiles.path=$HOME/tizen-studio-data/profile/profiles.xml"
+  ```
+- Samsung's `sdb` is an Intel binary and isn't needed. `tools/install_wgt.py` speaks SDB (port 26101)
+  in pure Python.
+
+### 3. Samsung certificate (once a year)
+You need your TV's DUID. Get it with Samsung's `sdb shell 0 getduid`, or from the Python SDB client in
+`tools/vendor/` by running the shell command `0 getduid`. Then:
+```sh
+pip3 install cryptography
+python3 -I tools/make_cert.py <DUID> --out ~/tizen-studio-data/keystore/ekran
+```
+This opens the Samsung account sign-in in your browser. The token goes to `localhost:4794` and stays
+in memory. Then register the signing profile:
+```sh
+PW=$(cat ~/tizen-studio-data/keystore/ekran/password.txt)
+~/tizen-studio/tools/ide/bin/tizen security-profiles add -n Ekran -f \
+  -a ~/tizen-studio-data/keystore/ekran/author.p12 -p "$PW" \
+  -d ~/tizen-studio-data/keystore/ekran/distributor.p12 -dp "$PW"
+```
+The certificates are valid for one year. Updates must be signed with the same author certificate. With
+a new one, uninstall the app from the TV first.
+
+### 4. Deploy
+```sh
+echo 'TV_IP=192.168.1.50' > tools/tv.env    # optional, git-ignored
+tools/deploy.sh                            # or: tools/deploy.sh 192.168.1.50
+```
+It packages and signs `app/` and installs the result. Then it opens the app on the TV.
+
+## Tips
+
+- **Autostart:** "Autorun Last App" on 2019 and 2020 Samsung TVs doesn't reopen sideloaded apps. Move
+  the app to the first spot on the Home bar instead.
+- Sideloaded apps usually keep working after Developer Mode is turned off. A factory reset removes them.
+
+## Credits
+
+- SDB client: [free-my-tv](https://github.com/simbasjungles/free-my-tv) `tizen/install.py`, MIT, see
+  `tools/vendor/LICENSE-free-my-tv`.
+- Certificate script: based on [samsung-tizen-clock-app](https://github.com/anandhuremanan/samsung-tizen-clock-app)
+  `tools/make_samsung_cert.py`, MIT, see `tools/vendor/LICENSE-tv-clock`. This version fixes the parsing
+  of Samsung's sign-in callback.
+- Weather and air quality: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+- Not affiliated with Samsung. Radio stream URLs and station names belong to their broadcasters.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

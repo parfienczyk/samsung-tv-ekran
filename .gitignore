@@ -1,0 +1,8 @@
+# private / local
+app/config.js
+app/logos/
+tools/tv.env
+NOTATKI.md
+*.wgt
+__pycache__/
+.DS_Store

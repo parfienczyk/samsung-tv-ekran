@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran</title>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="config.js"></script>
+<style>
+  /* Pisane pod stara przegladarke Tizen 5 (2019): bez flex-gap, bez nowej skladni JS */
+  html, body { margin: 0; height: 100%; background: #000; color: #e8e6e1; overflow: hidden; cursor: none;
+    font-family: "Samsung One", "SamsungOneUI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { background: #0b0d10; }
+  #wrap { position: absolute; left: 5vw; right: 5vw; top: 6vh; bottom: 6vh; transition: transform 2s ease, opacity 3s ease; }
+  body.night { background: #000; }
+  body.night #wrap { opacity: 0.35; }
+
+  #top { display: flex; justify-content: space-between; align-items: flex-start; }
+  #clock { font-size: 9vw; font-weight: 200; line-height: 0.9; letter-spacing: -0.02em; }
+  #date { font-size: 2.4vw; color: #a9a59c; margin-top: 2vh; font-weight: 300; }
+  #air { font-size: 1.5vw; color: #a9a59c; margin-top: 1.5vh; }
+  #air .dot { display: inline-block; width: 1vw; height: 1vw; border-radius: 50%; margin-right: 0.6vw; vertical-align: -0.05vw; }
+  #air b { font-weight: 400; color: #e8e6e1; }
+
+  #now { text-align: right; }
+  #now .row { display: flex; align-items: center; justify-content: flex-end; }
+  #now .ico { width: 6vw; height: 6vw; margin-right: 1.5vw; color: #e8c46a; }
+  #nowTemp { font-size: 6vw; font-weight: 200; line-height: 1; }
+  #nowDesc { font-size: 2vw; margin-top: 1vh; }
+  #nowMeta { font-size: 1.5vw; color: #a9a59c; margin-top: 1vh; line-height: 1.55; }
+  #place { font-size: 1.3vw; color: #5d636c; margin-top: 0.8vh; letter-spacing: 0.05em; }
+
+  #hours { position: absolute; left: 0; right: 0; top: 35vh; display: flex; }
+  .hr { flex: 1; text-align: center; }
+  .hr .h { font-size: 1.25vw; color: #7a7f87; }
+  .hr .ico { width: 2.6vw; height: 2.6vw; margin: 0.8vh auto; color: #e8c46a; }
+  .hr .t { font-size: 1.6vw; }
+  .hr .p { font-size: 1.1vw; color: #6fa8dc; margin-top: 0.4vh; min-height: 1.3vw; }
+
+  #radio { position: absolute; left: 0; right: 0; top: 54vh; display: flex; align-items: center; }
+  #radio .lbl { font-size: 1.3vw; color: #7a7f87; width: 8vw; letter-spacing: 0.08em; text-transform: uppercase; }
+  .st { flex: 1; margin-right: 1vw; padding: 0 1vw; height: 8vh; box-sizing: border-box; display: flex; align-items: center; font-size: 1.25vw; color: #a9a59c; white-space: nowrap; overflow: hidden;
+    border: 2px solid #262a30; border-radius: 1.2vw; transition: all .2s; cursor: pointer; }
+  .st:last-child { margin-right: 0; }
+  .st.focus { border-color: #e8e6e1; color: #e8e6e1; }
+  .st.on { background: #e8c46a; border-color: #e8c46a; color: #0b0d10; }
+  .st.on.focus { border-color: #fff; }
+  .st .s { display: block; font-size: 0.95vw; margin-top: 0.3vh; min-height: 1.1vw; opacity: 0.8; }
+  .st .logo { width: 3.6vw; height: 3.6vw; margin-right: 1vw; border-radius: 0.6vw; background: #1c2026; flex-shrink: 0; overflow: hidden; }
+  .st .logo .ini { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 1.1vw; font-weight: 600; color: #e8e6e1; }
+  .st .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #days { position: absolute; left: 0; right: 0; bottom: 0; display: flex; border-top: 1px solid #262a30; padding-top: 2vh; }
+  .day { flex: 1; text-align: center; }
+  .day + .day { border-left: 1px solid #1c1f24; }
+  .day .name { font-size: 1.35vw; color: #a9a59c; }
+  .day .ico { width: 3.3vw; height: 3.3vw; margin: 0.8vh auto; color: #e8c46a; }
+  .day .t { font-size: 1.65vw; }
+  .day .t .min { color: #7d8a99; margin-left: 0.8vw; }
+  .day .p { font-size: 1.1vw; color: #6fa8dc; margin-top: 0.4vh; min-height: 1.3vw; }
+  .ico svg { width: 100%; height: 100%; display: block; }
+  #status { position: absolute; right: 0; bottom: -4vh; font-size: 1vw; color: #4a4f57; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="top">
+    <div>
+      <div id="clock">--:--</div>
+      <div id="date"></div>
+      <div id="air"></div>
+    </div>
+    <div id="now">
+      <div class="row"><div class="ico" id="nowIco"></div><div id="nowTemp">--°</div></div>
+      <div id="nowDesc"></div>
+      <div id="nowMeta"></div>
+      <div id="place"></div>
+    </div>
+  </div>
+  <div id="hours"></div>
+  <div id="radio"><div class="lbl">Radio</div></div>
+  <div id="days"></div>
+  <div id="status"></div>
+</div>
+<script>
+// ===== USTAWIENIA: z config.js (window.EKRAN), patrz config.example.js =====
+var CFG = window.EKRAN || {};
+var LAT = CFG.lat != null ? CFG.lat : 52.23, LON = CFG.lon != null ? CFG.lon : 21.01;
+var ODSWIEZ_MIN = CFG.refreshMinutes || 60;     // pogoda i powietrze
+var NOC_OD = CFG.nightFrom != null ? CFG.nightFrom : 22, NOC_DO = CFG.nightTo != null ? CFG.nightTo : 6;
+
+var DNI = ['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+var DNI_KR = ['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
+var MIES = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+
+var pogoda = null, ostatniaGodzina = -1;
+
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function $(id) { return document.getElementById(id); }
+function hhmm(iso) { return iso.split('T')[1]; }               // "2026-12-08T07:27" -> "07:27"
+function t(v) { return Math.round(v) + '°'; }
+
+// ----- zegar + tryb nocny -----
+function tick() {
+  var d = new Date(), h = d.getHours();
+  $('clock').textContent = h + ':' + pad(d.getMinutes());
+  $('date').textContent = DNI[d.getDay()] + ', ' + d.getDate() + ' ' + MIES[d.getMonth()] + ' ' + d.getFullYear();
+  document.body.className = (h >= NOC_OD || h < NOC_DO) ? 'night' : '';
+  if (h !== ostatniaGodzina && pogoda) { ostatniaGodzina = h; renderHours(pogoda); }  // pasek 12 h przesuwa sie co godzine
+}
+
+// ----- ikony (SVG, kolor z CSS) -----
+var S = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+var CLOUD = '<path ' + S + ' d="M20 44h26a10 10 0 0 0 0-20 14 14 0 0 0-27-2A11 11 0 0 0 20 44z"/>';
+var ICONS = {
+  sun: '<circle ' + S + ' cx="32" cy="32" r="11"/><path ' + S + ' d="M32 7v6M32 51v6M7 32h6M51 32h6M14 14l4 4M46 46l4 4M14 50l4-4M46 18l4-4"/>',
+  moon: '<path ' + S + ' d="M42 40a16 16 0 0 1-18-24 16 16 0 1 0 18 24z"/>',
+  partly: '<circle ' + S + ' cx="24" cy="22" r="8"/><path ' + S + ' d="M24 6v4M8 22h4M12 10l3 3M36 10l-3 3"/>' +
+          '<path ' + S + ' d="M24 50h22a9 9 0 0 0 0-18 12 12 0 0 0-23-1A9.5 9.5 0 0 0 24 50z"/>',
+  cloud: CLOUD,
+  fog: '<path ' + S + ' d="M12 26h40M8 34h44M14 42h36M18 50h28"/>',
+  drizzle: CLOUD + '<path ' + S + ' d="M24 51v2M32 51v2M40 51v2"/>',
+  rain: CLOUD + '<path ' + S + ' d="M24 50l-3 8M33 50l-3 8M42 50l-3 8"/>',
+  snow: CLOUD + '<path ' + S + ' stroke-width="2.5" d="M22 50v8M18.5 52l7 4M18.5 56l7-4M32 52v8M28.5 54l7 4M28.5 58l7-4M42 50v8M38.5 52l7 4M38.5 56l7-4"/>',
+  storm: CLOUD + '<path ' + S + ' d="M34 46l-6 8h8l-6 8"/>'
+};
+function icon(name) { return '<svg viewBox="0 0 64 64">' + (ICONS[name] || ICONS.cloud) + '</svg>'; }
+
+// ----- kody pogody WMO -> opis + ikona -----
+function wmo(c, isDay) {
+  var noc = isDay === 0;
+  if (c === 0) return [noc ? 'Bezchmurnie' : 'Słonecznie', noc ? 'moon' : 'sun'];
+  if (c === 1) return ['Przeważnie pogodnie', noc ? 'moon' : 'partly'];
+  if (c === 2) return ['Częściowe zachmurzenie', 'partly'];
+  if (c === 3) return ['Pochmurno', 'cloud'];
+  if (c === 45 || c === 48) return ['Mgła', 'fog'];
+  if (c >= 51 && c <= 55) return ['Mżawka', 'drizzle'];
+  if (c === 56 || c === 57) return ['Marznąca mżawka', 'drizzle'];
+  if (c === 61) return ['Słaby deszcz', 'rain'];
+  if (c === 63) return ['Deszcz', 'rain'];
+  if (c === 65) return ['Ulewa', 'rain'];
+  if (c === 66 || c === 67) return ['Marznący deszcz', 'rain'];
+  if (c === 71) return ['Słaby śnieg', 'snow'];
+  if (c === 73) return ['Śnieg', 'snow'];
+  if (c === 75) return ['Intensywny śnieg', 'snow'];
+  if (c === 77) return ['Ziarna śniegu', 'snow'];
+  if (c >= 80 && c <= 82) return ['Przelotny deszcz', 'rain'];
+  if (c === 85 || c === 86) return ['Przelotny śnieg', 'snow'];
+  if (c === 95) return ['Burza', 'storm'];
+  if (c === 96 || c === 99) return ['Burza z gradem', 'storm'];
+  return ['—', 'cloud'];
+}
+
+// ----- europejski indeks jakosci powietrza (EAQI) -----
+function aqi(v) {
+  if (v == null) return null;
+  if (v < 20) return ['bardzo dobra', '#4caf7d'];
+  if (v < 40) return ['dobra', '#9ccc65'];
+  if (v < 60) return ['umiarkowana', '#e8c46a'];
+  if (v < 80) return ['zła', '#ef8a3c'];
+  if (v < 100) return ['bardzo zła', '#e5534b'];
+  return ['skrajnie zła', '#a2479b'];
+}
+
+// ----- pobieranie -----
+function get(url, ok, nazwa) {
+  var x = new XMLHttpRequest();
+  x.open('GET', url, true);
+  x.timeout = 15000;
+  x.onload = function () {
+    if (x.status !== 200) { fail(nazwa, 'HTTP ' + x.status); return; }
+    try { ok(JSON.parse(x.responseText)); } catch (e) { fail(nazwa, e.message); }
+  };
+  x.onerror = function () { fail(nazwa, 'brak sieci'); };
+  x.ontimeout = function () { fail(nazwa, 'timeout'); };
+  x.send();
+}
+var retry = null;
+function fail(nazwa, msg) {
+  $('status').textContent = nazwa + ': ' + msg + ' — ponawiam za 2 min';
+  if (!retry) retry = setTimeout(function () { retry = null; loadAll(); }, 120000);
+}
+
+function loadAll() {
+  var q = 'latitude=' + LAT + '&longitude=' + LON + '&timezone=Europe%2FWarsaw';
+  get('https://api.open-meteo.com/v1/forecast?' + q +
+      '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
+      '&hourly=temperature_2m,precipitation_probability,weather_code,is_day' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+      '&forecast_days=6', render, 'Pogoda');
+  get('https://air-quality-api.open-meteo.com/v1/air-quality?' + q +
+      '&current=pm10,pm2_5,european_aqi', renderAir, 'Powietrze');
+}
+
+// ----- rysowanie -----
+function render(d) {
+  pogoda = d;
+  var c = d.current, dl = d.daily;
+  var w = wmo(c.weather_code, c.is_day);
+  $('nowIco').innerHTML = icon(w[1]);
+  $('nowTemp').textContent = t(c.temperature_2m);
+  $('nowDesc').textContent = w[0];
+  var pp = dl.precipitation_probability_max[0];
+  $('nowMeta').innerHTML =
+    'Odczuwalna ' + t(c.apparent_temperature) + ' · Wiatr ' + Math.round(c.wind_speed_10m) + ' km/h<br>' +
+    'Dziś ' + t(dl.temperature_2m_max[0]) + ' / ' + t(dl.temperature_2m_min[0]) +
+    (pp != null ? ' · Opady ' + pp + '%' : '') + '<br>' +
+    'Wschód ' + hhmm(dl.sunrise[0]) + ' · Zachód ' + hhmm(dl.sunset[0]);
+
+  var html = '';
+  for (var i = 1; i <= 5 && i < dl.time.length; i++) {
+    var p = dl.time[i].split('-');
+    var dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    var dw = wmo(dl.weather_code[i], 1);
+    var pr = dl.precipitation_probability_max[i];
+    html += '<div class="day">' +
+      '<div class="name">' + (i === 1 ? 'Jutro' : DNI_KR[dt.getDay()] + ' ' + dt.getDate()) + '</div>' +
+      '<div class="ico">' + icon(dw[1]) + '</div>' +
+      '<div class="t">' + t(dl.temperature_2m_max[i]) + '<span class="min">' + t(dl.temperature_2m_min[i]) + '</span></div>' +
+      '<div class="p">' + (pr != null && pr >= 20 ? 'opady ' + pr + '%' : '') + '</div>' +
+      '</div>';
+  }
+  $('days').innerHTML = html;
+  ostatniaGodzina = new Date().getHours();
+  renderHours(d);
+  var n = new Date();
+  $('status').textContent = 'Aktualizacja ' + n.getHours() + ':' + pad(n.getMinutes()) + ' · dane: Open-Meteo';
+}
+
+// najblizsze 12 godzin, liczone od biezacej pelnej godziny (czas lokalny z API)
+function renderHours(d) {
+  var h = d.hourly, n = new Date();
+  var teraz = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()) + 'T' + pad(n.getHours()) + ':00';
+  var start = h.time.indexOf(teraz);
+  if (start < 0) start = 0;
+  var html = '';
+  for (var i = start + 1; i <= start + 12 && i < h.time.length; i++) {
+    var w = wmo(h.weather_code[i], h.is_day[i]);
+    var pr = h.precipitation_probability[i];
+    html += '<div class="hr">' +
+      '<div class="h">' + parseInt(hhmm(h.time[i]), 10) + ':00</div>' +
+      '<div class="ico">' + icon(w[1]) + '</div>' +
+      '<div class="t">' + t(h.temperature_2m[i]) + '</div>' +
+      '<div class="p">' + (pr != null && pr >= 20 ? pr + '%' : '') + '</div>' +
+      '</div>';
+  }
+  $('hours').innerHTML = html;
+}
+
+function renderAir(d) {
+  var c = d.current, a = aqi(c.european_aqi);
+  if (!a) { $('air').textContent = ''; return; }
+  $('air').innerHTML = '<span class="dot" style="background:' + a[1] + '"></span>Powietrze: <b>' + a[0] + '</b>' +
+    ' · PM2.5 ' + Math.round(c.pm2_5) + ' · PM10 ' + Math.round(c.pm10) + ' µg/m³';
+}
+
+// ----- lekkie przesuwanie calosci (ochrona przed statycznym obrazem) -----
+function drift() {
+  var dx = Math.round(Math.random() * 20 - 10), dy = Math.round(Math.random() * 12 - 6);
+  $('wrap').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+
+// ----- radio -----
+// [nazwa, adres strumienia, logo (opcjonalnie, np. 'logos/rmf.png')]
+var STACJE = CFG.stations || [];
+var audio = new Audio(), grajaca = -1, fokus = 0;
+try { fokus = +(localStorage.getItem('fokus') || 0); } catch (e) {}
+if (!(fokus >= 0 && fokus < STACJE.length)) fokus = 0;
+
+function inicjaly(n) {
+  var w = n.split(' '), r = '';
+  for (var i = 0; i < w.length && r.length < 3; i++) r += w[i].charAt(0).toUpperCase();
+  return r;
+}
+function radioRender(stan) {
+  var html = '<div class="lbl">Radio</div>';
+  for (var i = 0; i < STACJE.length; i++) {
+    var cls = 'st' + (i === fokus ? ' focus' : '') + (i === grajaca ? ' on' : '');
+    html += '<div class="' + cls + '" data-i="' + i + '">' +
+      '<div class="logo">' + (STACJE[i][2] ? '<img src="' + STACJE[i][2] + '" alt="">'
+        : '<span class="ini">' + inicjaly(STACJE[i][0]) + '</span>') + '</div>' +
+      '<div>' + STACJE[i][0] + '<span class="s">' + (i === grajaca ? (stan || '') : '') + '</span></div></div>';
+  }
+  $('radio').innerHTML = html;
+}
+var radioStan = '';
+function stan(txt) { radioStan = txt; radioRender(txt); }
+
+function graj(i) {
+  if (i === grajaca) { stop(); return; }          // OK na grajacej stacji = wylacz
+  grajaca = i; fokus = i;
+  try { localStorage.setItem('fokus', i); } catch (e) {}
+  audio.src = STACJE[i][1];
+  stan('łączenie…');
+  var p = audio.play();
+  if (p && p['catch']) p['catch'](function () { stan('nie gra — naciśnij OK'); });
+}
+function stop() {
+  grajaca = -1;
+  audio.pause(); audio.removeAttribute('src'); audio.load();
+  stan('');
+}
+audio.addEventListener('playing', function () { stan('gra'); });
+audio.addEventListener('waiting', function () { if (grajaca >= 0) stan('buforuje…'); });
+audio.addEventListener('error', function () { if (grajaca >= 0) stan('błąd strumienia'); });
+
+$('radio').addEventListener('click', function (e) {
+  var el = e.target; while (el && !el.getAttribute('data-i')) el = el.parentNode === document ? null : el.parentNode;
+  if (el) graj(+el.getAttribute('data-i'));
+});
+document.addEventListener('keydown', function (e) {
+  var k = e.keyCode;
+  if (k === 10009 && typeof tizen !== 'undefined') {   // Wstecz: wyjdz z aplikacji
+    try { tizen.application.getCurrentApplication().exit(); } catch (err) {} return; }
+  if (!STACJE.length) return;
+  if (k === 37) { fokus = (fokus + STACJE.length - 1) % STACJE.length; radioRender(radioStan); e.preventDefault(); }
+  else if (k === 39) { fokus = (fokus + 1) % STACJE.length; radioRender(radioStan); e.preventDefault(); }
+  else if (k === 13) { graj(fokus); e.preventDefault(); }
+  else if (k >= 49 && k <= 48 + STACJE.length) { graj(k - 49); }            // klawisze 1-5
+  else if (k === 19 || k === 413) { stop(); }                                // pauza / stop
+  else if (k === 10252 || k === 415) { if (grajaca >= 0) stop(); else graj(fokus); }   // play/pauza
+});
+radioRender('');
+
+// ----- tylko w aplikacji na TV (Tizen): klawisze multimedialne + bez wygaszacza Samsunga -----
+if (typeof tizen !== 'undefined') {
+  var klawisze = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop'];
+  for (var ki = 0; ki < klawisze.length; ki++) { try { tizen.tvinputdevice.registerKey(klawisze[ki]); } catch (e) {} }
+  try { webapis.appcommon.setScreenSaver(webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF); } catch (e) {}
+}
+
+$('place').textContent = CFG.place || '';
+if (!STACJE.length) $('radio').style.display = 'none';
+tick(); setInterval(tick, 1000);
+loadAll(); setInterval(loadAll, ODSWIEZ_MIN * 60000);
+setInterval(drift, 120000);
+</script>
+</body>
+</html>
