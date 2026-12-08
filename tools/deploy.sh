@@ -23,5 +23,4 @@ echo "== Signing (profile $PROFILE)"
 [ -f "$BUILD/Ekran.wgt" ] || { echo "No Ekran.wgt - signing failed"; exit 1; }
 
 echo "== Installing on $TV_IP"
-python3 -I "$DIR/tools/install_wgt.py" "$DIR/tools/vendor/freemytv_install.py" "$TV_IP" \
-  "$BUILD/Ekran.wgt" KPekranTV1 KPekranTV1.Ekran | grep -vE "installing\["
+python3 -I "$DIR/tools/install_wgt.py" "$TV_IP" "$BUILD/Ekran.wgt" | grep -vE "installing\["

@@ -1,5 +1,11 @@
 # samsung-tv-ekran
 
+[![CI](https://github.com/parfienczyk/samsung-tv-ekran/actions/workflows/ci.yml/badge.svg)](https://github.com/parfienczyk/samsung-tv-ekran/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/parfienczyk/samsung-tv-ekran)](https://github.com/parfienczyk/samsung-tv-ekran/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/parfienczyk/samsung-tv-ekran)](LICENSE)
+![Samsung Tizen 5+](https://img.shields.io/badge/Samsung-Tizen%205%2B-1428A0)
+![Apple Silicon, no Rosetta](https://img.shields.io/badge/macOS-Apple%20Silicon%2C%20no%20Rosetta-555)
+
 A full-screen **clock, weather and internet radio** app for Samsung Smart TVs (Tizen), plus a way to
 sign and install it **from an Apple Silicon Mac without Tizen Studio's IDE and without Rosetta**.
 
@@ -60,9 +66,9 @@ your Mac's IP. Then restart the TV.
   in pure Python.
 
 ### 3. Samsung certificate (once a year)
-You need your TV's DUID. Get it with Samsung's `sdb shell 0 getduid`, or from the Python SDB client in
-`tools/vendor/` by running the shell command `0 getduid`. Then:
+You need your TV's DUID (a device ID the certificate is bound to):
 ```sh
+python3 -I tools/install_wgt.py --duid 192.168.1.50      # your TV's IP
 pip3 install cryptography
 python3 -I tools/make_cert.py <DUID> --out ~/tizen-studio-data/keystore/ekran
 ```
@@ -82,13 +88,27 @@ a new one, uninstall the app from the TV first.
 echo 'TV_IP=192.168.1.50' > tools/tv.env    # optional, git-ignored
 tools/deploy.sh                            # or: tools/deploy.sh 192.168.1.50
 ```
-It packages and signs `app/` and installs the result. Then it opens the app on the TV.
+It packages and signs `app/` and installs the result. Then it opens the app on the TV. The package
+and app ids come from `app/config.xml`.
 
 ## Tips
 
+- Tests for the certificate callback parser: `python3 -I -m unittest discover -s tools`
 - **Autostart:** "Autorun Last App" on 2019 and 2020 Samsung TVs doesn't reopen sideloaded apps. Move
   the app to the first spot on the Home bar instead.
 - Sideloaded apps usually keep working after Developer Mode is turned off. A factory reset removes them.
+
+## Releasing
+
+1. Bump `version` in `app/config.xml` (e.g. `1.0.1`) and commit.
+2. Tag and push:
+   ```sh
+   git tag -a v1.0.1 -m "v1.0.1"
+   git push --follow-tags
+   ```
+CI runs the tests and checks that the tag matches the version in `app/config.xml`. Then it creates a
+GitHub release with generated notes. There is no `.wgt` attached, because every TV needs a package signed
+with its owner's own Samsung certificate.
 
 ## Credits
 

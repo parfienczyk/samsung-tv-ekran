@@ -104,7 +104,8 @@ function tick() {
   var d = new Date(), h = d.getHours();
   $('clock').textContent = h + ':' + pad(d.getMinutes());
   $('date').textContent = DNI[d.getDay()] + ', ' + d.getDate() + ' ' + MIES[d.getMonth()] + ' ' + d.getFullYear();
-  document.body.className = (h >= NOC_OD || h < NOC_DO) ? 'night' : '';
+  var noc = NOC_OD <= NOC_DO ? (h >= NOC_OD && h < NOC_DO) : (h >= NOC_OD || h < NOC_DO);
+  document.body.className = noc ? 'night' : '';
   if (h !== ostatniaGodzina && pogoda) { ostatniaGodzina = h; renderHours(pogoda); }  // pasek 12 h przesuwa sie co godzine
 }
 
@@ -181,7 +182,7 @@ function fail(nazwa, msg) {
 }
 
 function loadAll() {
-  var q = 'latitude=' + LAT + '&longitude=' + LON + '&timezone=Europe%2FWarsaw';
+  var q = 'latitude=' + LAT + '&longitude=' + LON + '&timezone=auto';
   get('https://api.open-meteo.com/v1/forecast?' + q +
       '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
       '&hourly=temperature_2m,precipitation_probability,weather_code,is_day' +
@@ -292,7 +293,7 @@ function graj(i) {
   audio.src = STACJE[i][1];
   stan('łączenie…');
   var p = audio.play();
-  if (p && p['catch']) p['catch'](function () { stan('nie gra — naciśnij OK'); });
+  if (p && p['catch']) p['catch'](function () { if (grajaca === i) stan('nie gra — naciśnij OK'); });
 }
 function stop() {
   grajaca = -1;
@@ -302,6 +303,7 @@ function stop() {
 audio.addEventListener('playing', function () { stan('gra'); });
 audio.addEventListener('waiting', function () { if (grajaca >= 0) stan('buforuje…'); });
 audio.addEventListener('error', function () { if (grajaca >= 0) stan('błąd strumienia'); });
+audio.addEventListener('ended', function () { if (grajaca >= 0) stan('przerwane — naciśnij OK'); });
 
 $('radio').addEventListener('click', function (e) {
   var el = e.target; while (el && !el.getAttribute('data-i')) el = el.parentNode === document ? null : el.parentNode;
