@@ -12,7 +12,7 @@ Does the same steps as Samsung's Certificate Manager add-on:
 
 The sign-in token is kept in memory only and never printed or written.
 
-usage: python make_samsung_cert.py <DUID> [<DUID> ...] [--out DIR]
+usage: python3 make_cert.py <DUID> [<DUID> ...] [--out DIR]   (default DIR: ~/tizen-studio-data/keystore/ekran)
 """
 import argparse
 import io
@@ -35,7 +35,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs12
 from cryptography.x509.oid import NameOID
 
-REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIGNIN_URL = ("https://account.samsung.com/mobile/account/check.do?serviceID=v285zxnl3h"
               "&actionID=StartOAuth2&accessToken=Y&redirect_uri=http://localhost:4794/signin/callback")
 AUTHOR_URL = "https://svdca.samsungqbe.com/apis/v3/authors"
@@ -188,14 +187,14 @@ def write_p12(path, key, cert, ca_path, password):
                   .hmac_hash(hashes.SHA1())
                   .build(password.encode()))
     blob = pkcs12.serialize_key_and_certificates(b"usercertificate", key, cert, [ca], encryption)
-    with open(path, "wb") as f:
+    with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
         f.write(blob)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Create a Samsung TV developer certificate.")
     parser.add_argument("duids", nargs="+", help="DUID of each TV the app should install on")
-    parser.add_argument("--out", default=os.path.join(REPO_DIR, "certs"),
+    parser.add_argument("--out", default=os.path.expanduser("~/tizen-studio-data/keystore/ekran"),
                         help="where to write author.p12, distributor.p12 and password.txt")
     parser.add_argument("--ca-dir", help="folder holding Samsung's CA files (default: <out>/ca, "
                                          "downloaded automatically when missing)")

@@ -188,8 +188,11 @@ function hhmm(iso) { var m = /T(\d\d:\d\d)/.exec(String(iso)); return m ? m[1] :
 function t(v) { return Math.round(v) + '°'; }
 
 // ----- zegar + tryb nocny -----
+var dzien = -1;
 function tick() {
   var d = new Date(), h = d.getHours();
+  // nowy dzien: prognoza od razu, inaczej "Dzis" pokazuje wczoraj do najblizszego odswiezenia
+  if (d.getDate() !== dzien) { if (dzien !== -1) loadAll(); dzien = d.getDate(); }
   $('clock').textContent = h + ':' + pad(d.getMinutes());
   $('date').innerHTML = '<b>' + DNI[d.getDay()] + '</b>, ' + d.getDate() + ' ' + MIES[d.getMonth()];
   var noc = NOC_OD <= NOC_DO ? (h >= NOC_OD && h < NOC_DO) : (h >= NOC_OD || h < NOC_DO);

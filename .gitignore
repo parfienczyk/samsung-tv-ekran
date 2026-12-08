@@ -6,3 +6,4 @@ NOTATKI.md
 *.wgt
 __pycache__/
 .DS_Store
+certs/

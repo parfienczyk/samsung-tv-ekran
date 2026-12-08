@@ -24,6 +24,11 @@ jobs:
         run: |
           python -c "import xml.dom.minidom; xml.dom.minidom.parse('app/config.xml')"
           node --check app/config.example.js
+      - name: App script in index.html parses
+        run: |
+          sed -n '/^<script>$/,/^<\/script>$/p' app/index.html | sed '1d;$d' > "$RUNNER_TEMP/app.js"
+          [ -s "$RUNNER_TEMP/app.js" ] || { echo "No inline <script> found in app/index.html"; exit 1; }
+          node --check "$RUNNER_TEMP/app.js"
 
   release:
     # A pushed tag vX.Y.Z makes a GitHub release, if it matches the version in app/config.xml.
