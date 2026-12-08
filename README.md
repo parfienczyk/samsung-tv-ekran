@@ -16,10 +16,10 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 ## Features
 
 - Big clock and date.
-- Current weather, the next 12 hours, 5-day forecast, sunrise and sunset ([Open-Meteo](https://open-meteo.com), no API key).
+- Current weather, sunrise and sunset, and a 6-day forecast with temperature range bars ([Open-Meteo](https://open-meteo.com), no API key).
 - Air quality: European AQI with PM2.5 and PM10. These are modelled values (CAMS), not readings from a local sensor.
-- Internet radio row with logos or initials. Use ←/→ to pick a station, OK or Play/Pause to start and stop.
-- Night mode (dimmed) between configurable hours.
+- Internet radio row with logos or initials and a live playing indicator. Use ←/→ to pick a station, OK or Play/Pause to start and stop.
+- Light, warm-paper look by day. A dark version of the same palette at night (configurable hours).
 - Subtle pixel shift every 2 minutes.
 - Blocks the TV's own screensaver while the app is open.
 - Written for the old Tizen 5 browser engine: ES5, no flex `gap`, no build step.
@@ -118,6 +118,8 @@ with its owner's own Samsung certificate.
   `tools/make_samsung_cert.py`, MIT, see `tools/vendor/LICENSE-tv-clock`. This version fixes the parsing
   of Samsung's sign-in callback.
 - Weather and air quality: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+- Fonts (bundled in `app/fonts/`, SIL Open Font License 1.1): [Geist and Geist Mono](https://github.com/vercel/geist-font).
+- Weather icons: [Phosphor Icons](https://phosphoricons.com), Bold weight, MIT, see `app/LICENSE-phosphor-icons`.
 - Not affiliated with Samsung. Radio stream URLs and station names belong to their broadcasters.
 
 ## License
