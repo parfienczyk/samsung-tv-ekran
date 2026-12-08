@@ -18,8 +18,8 @@
     --sans: 'Geist', 'Helvetica Neue', sans-serif;
     --mono: 'Geist Mono', 'Menlo', monospace;
   }
-  /* tryb nocny: ta sama paleta w ciemnej, przygaszonej wersji */
-  body.night {
+  /* motyw ciemny: ta sama paleta w ciemnej, przygaszonej wersji (recznie albo automatycznie w nocy) */
+  body.dark {
     --bg: #111110; --card: #171716; --line: #242422; --track: #222220;
     --ink: #A9A7A1; --strong: #D6D3CC; --muted: #74726C; --faint: #4D4C48;
     --y-bg: #29231A; --y-fg: #C9A24E;  --b-bg: #15212B; --b-fg: #76A6CA;
@@ -28,16 +28,16 @@
   }
   html, body { margin: 0; height: 100%; overflow: hidden; cursor: none; }
   body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-weight: 400;
-    -webkit-font-smoothing: antialiased; transition: background 2s ease; }
-  #glow { position: fixed; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+    -webkit-font-smoothing: antialiased; transition: transform 2s ease; }
+  #glow { position: fixed; left: -2vw; top: -2vh; right: -2vw; bottom: -2vh; pointer-events: none;   /* zapas na drift */
     background: radial-gradient(ellipse at 10% 0%, rgba(214, 178, 120, 0.07), rgba(214, 178, 120, 0) 55%); }
 
   #wrap { position: absolute; left: 4.2vw; right: 4.2vw; top: 6vh; bottom: 7vh;
     display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr 15vh;
-    grid-gap: 2.4vh 1.4vw; transition: transform 2s ease; }
+    grid-gap: 2.4vh 1.4vw; }
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 2.6vh 1.8vw;
-    box-sizing: border-box; overflow: hidden; transition: background 2s ease, border-color 2s ease; }
+    box-sizing: border-box; overflow: hidden; }
   .rise { opacity: 0; -webkit-transform: translateY(12px); transform: translateY(12px);
     -webkit-animation: wejscie 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards; animation: wejscie 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   @-webkit-keyframes wejscie { to { opacity: 1; -webkit-transform: none; } }
@@ -120,7 +120,16 @@
   @-webkit-keyframes eq { from { -webkit-transform: scaleY(0.25); } to { -webkit-transform: scaleY(1); } }
   @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 
-  #status { position: absolute; right: 4.2vw; bottom: 2.6vh; font-family: var(--mono); font-size: 0.72vw;
+  #toast { position: absolute; bottom: 1.4vh; left: 50%; display: flex; align-items: center; padding: 0.9vh 1.1vw;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 0.95vw; color: var(--strong);
+    opacity: 0; -webkit-transform: translate(-50%, 8px); transform: translate(-50%, 8px); transition: opacity 250ms ease, transform 250ms ease; }
+  #toast.show { opacity: 1; -webkit-transform: translate(-50%, 0); transform: translate(-50%, 0); }
+  #toast svg { width: 1.2vw; height: 1.2vw; margin-right: 0.6vw; color: var(--muted); }
+  #toast .k { font-family: var(--mono); font-size: 0.8vw; color: var(--muted); margin-left: 0.9vw; }
+  #sig { position: absolute; right: 4.2vw; bottom: 2.6vh; display: flex; align-items: center; font-family: var(--mono);
+    font-size: 0.72vw; letter-spacing: 0.12em; color: var(--faint); }
+  #sig svg { width: 0.85vw; height: 0.85vw; margin-right: 0.45vw; color: var(--r-fg); }
+  #status { position: absolute; left: 4.2vw; bottom: 2.6vh; font-family: var(--mono); font-size: 0.72vw;
     letter-spacing: 0.04em; color: var(--faint); }
 </style>
 </head>
@@ -151,13 +160,22 @@
     <div id="radio"></div>
   </section>
 </div>
+<div id="sig"></div>
 <div id="status"></div>
+<div id="toast"></div>
 <script>
 // ===== USTAWIENIA: z config.js (window.EKRAN), patrz config.example.js =====
 var CFG = window.EKRAN || {};
 var LAT = CFG.lat != null ? CFG.lat : 52.23, LON = CFG.lon != null ? CFG.lon : 21.01;
 var ODSWIEZ_MIN = CFG.refreshMinutes || 60;     // pogoda i powietrze
 var NOC_OD = CFG.nightFrom != null ? CFG.nightFrom : 22, NOC_DO = CFG.nightTo != null ? CFG.nightTo : 6;
+// motyw: 'auto' (ciemny w godzinach nocnych), 'light', 'dark'; strzalka gora/dol na pilocie przelacza, TV zapamietuje
+var MOTYWY = ['auto', 'light', 'dark'];
+var MOTYW_NAZWA = { auto: 'automatyczny', light: 'jasny', dark: 'ciemny' };
+var MOTYW_KLUCZ = 'motyw_' + (CFG.theme || 'auto');   // zmiana theme w config.js kasuje wybor z pilota
+var motyw = CFG.theme || 'auto';
+try { motyw = localStorage.getItem(MOTYW_KLUCZ) || motyw; } catch (e) {}
+if (!MOTYW_NAZWA[motyw]) motyw = 'auto';
 
 var DNI = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
 var DNI_KR = ['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
@@ -174,11 +192,13 @@ function tick() {
   $('clock').textContent = h + ':' + pad(d.getMinutes());
   $('date').innerHTML = '<b>' + DNI[d.getDay()] + '</b>, ' + d.getDate() + ' ' + MIES[d.getMonth()];
   var noc = NOC_OD <= NOC_DO ? (h >= NOC_OD && h < NOC_DO) : (h >= NOC_OD || h < NOC_DO);
-  document.body.className = noc ? 'night' : '';
+  document.body.className = (motyw === 'dark' || (motyw === 'auto' && noc)) ? 'dark' : '';
 }
 
 // ----- ikony: Phosphor Icons, waga Bold (MIT, phosphoricons.com) -----
 var ICONS = {
+  "heart-fill": "<path d=\"M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z\"/>",
+  "circle-half": "<path d=\"M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm12,24.87a83.53,83.53,0,0,1,24,7.25V203.88a83.53,83.53,0,0,1-24,7.25ZM44,128a84.12,84.12,0,0,1,72-83.13V211.13A84.12,84.12,0,0,1,44,128Zm144,58.71V69.29a83.81,83.81,0,0,1,0,117.42Z\"/>",
   "calendar-blank": "<path d=\"M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z\"/>",
   "cloud": "<path d=\"M160,36A92.09,92.09,0,0,0,79,84.36,68,68,0,1,0,72,220h88a92,92,0,0,0,0-184Zm0,160H72a44,44,0,0,1-1.82-88A91.86,91.86,0,0,0,68,128a12,12,0,0,0,24,0,68,68,0,1,1,68,68Z\"/>",
   "cloud-fog": "<path d=\"M120,208H72a12,12,0,0,1,0-24h48a12,12,0,0,1,0,24Zm64-24H160a12,12,0,0,0,0,24h24a12,12,0,0,0,0-24Zm-24,36H104a12,12,0,0,0,0,24h56a12,12,0,0,0,0-24ZM232,96a76.08,76.08,0,0,1-76,76H76A52,52,0,1,1,85,68.78,76,76,0,0,1,232,96Zm-24,0a52,52,0,0,0-104,0,12,12,0,0,1-24,0c0-1.24,0-2.48.09-3.71A29.28,29.28,0,0,0,76,92a28,28,0,0,0,0,56h80A52.06,52.06,0,0,0,208,96Z\"/>",
@@ -318,10 +338,23 @@ function renderAir(d) {
   if (powietrze) $('meta').insertAdjacentHTML('beforeend', powietrze);
 }
 
+// ----- przelaczanie motywu (strzalka gora/dol) -----
+var toastTimer = null;
+function zmienMotyw(krok) {
+  motyw = MOTYWY[(MOTYWY.indexOf(motyw) + krok + MOTYWY.length) % MOTYWY.length];
+  try { localStorage.setItem(MOTYW_KLUCZ, motyw); } catch (e) {}
+  tick();
+  var ik = motyw === 'light' ? 'sun' : motyw === 'dark' ? 'moon' : 'circle-half';
+  $('toast').innerHTML = icon(ik) + 'Motyw: ' + MOTYW_NAZWA[motyw] + '<span class="k">↑ ↓</span>';
+  $('toast').className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { $('toast').className = ''; }, 2500);
+}
+
 // ----- lekkie przesuwanie calosci (ochrona przed statycznym obrazem) -----
 function drift() {
   var dx = Math.round(Math.random() * 16 - 8), dy = Math.round(Math.random() * 10 - 5);
-  $('wrap').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  document.body.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
 }
 
 // ----- radio -----
@@ -378,6 +411,7 @@ document.addEventListener('keydown', function (e) {
   var k = e.keyCode;
   if (k === 10009 && typeof tizen !== 'undefined') {   // Wstecz: wyjdz z aplikacji
     try { tizen.application.getCurrentApplication().exit(); } catch (err) {} return; }
+  if (k === 38 || k === 40) { zmienMotyw(k === 38 ? -1 : 1); e.preventDefault(); return; }   // gora/dol: motyw
   if (!STACJE.length) return;
   if (k === 37) { fokus = (fokus + STACJE.length - 1) % STACJE.length; radioRender(radioStan); e.preventDefault(); }
   else if (k === 39) { fokus = (fokus + 1) % STACJE.length; radioRender(radioStan); e.preventDefault(); }
@@ -396,6 +430,7 @@ if (typeof tizen !== 'undefined') {
 }
 
 $('place').textContent = CFG.place || '';
+if (CFG.signature) $('sig').innerHTML = icon('heart-fill') + CFG.signature;
 $('lblDays').innerHTML = icon('calendar-blank') + 'Prognoza';
 $('lblRadio').innerHTML = icon('radio') + 'Radio';
 if (!STACJE.length) { $('cRadio').style.display = 'none'; $('wrap').style.gridTemplateRows = '1fr'; }

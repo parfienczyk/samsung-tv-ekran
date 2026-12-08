@@ -1,9 +1,11 @@
 // Copy to config.js and edit. config.js is git-ignored.
 window.EKRAN = {
-  place: 'Warszawa',               // label shown under the weather
+  place: 'Warszawa',               // label above the clock
+  // signature: 'ABC',            // optional footer text with a heart
   lat: 52.23, lon: 21.01,          // your location (2 decimals is enough, ~1 km)
   refreshMinutes: 60,              // weather + air quality refresh
-  nightFrom: 22, nightTo: 6,       // dimmed night mode hours
+  theme: 'auto',                   // 'auto' (dark during night hours), 'light' or 'dark'; Up/Down on the remote cycles it
+  nightFrom: 22, nightTo: 6,       // night hours for the 'auto' theme
   // [name, stream URL, optional logo path inside app/, e.g. 'logos/rmf.png']
   // Without a logo the tile shows the station's initials.
   stations: [

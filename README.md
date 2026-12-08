@@ -19,7 +19,8 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 - Current weather, sunrise and sunset, and a 6-day forecast with temperature range bars ([Open-Meteo](https://open-meteo.com), no API key).
 - Air quality: European AQI with PM2.5 and PM10. These are modelled values (CAMS), not readings from a local sensor.
 - Internet radio row with logos or initials and a live playing indicator. Use ←/→ to pick a station, OK or Play/Pause to start and stop.
-- Light, warm-paper look by day. A dark version of the same palette at night (configurable hours).
+- Light and dark theme: automatic (dark during configurable night hours), always light or always dark.
+  Up/Down on the remote cycles it, and the TV remembers the choice.
 - Subtle pixel shift every 2 minutes.
 - Blocks the TV's own screensaver while the app is open.
 - Written for the old Tizen 5 browser engine: ES5, no flex `gap`, no build step.
@@ -33,7 +34,8 @@ and Back closes it.
 cp app/config.example.js app/config.js     # git-ignored
 ```
 
-Set your place name, `lat`/`lon`, the night-mode hours and your stations in `app/config.js`. For a station
+Set your place name, `lat`/`lon`, the default theme and night hours, an optional footer signature and
+your stations in `app/config.js`. For a station
 logo, put the image in `app/logos/` (git-ignored) and add its path as the third item. Stream URLs can be
 found on [radio-browser.info](https://www.radio-browser.info).
 
