@@ -13,8 +13,8 @@ echo "| | Check | Result |"
 echo "|---|---|---|"
 
 # 1. tests
-if python3 -I -m unittest discover -s tools >/dev/null 2>&1; then row "$OK" "Unit tests" "pass"
-else row "$WARN" "Unit tests" "**fail**: run \`python3 -I -m unittest discover -s tools -v\`"; fi
+if python3 -I -m unittest discover -s tools >/dev/null 2>&1 && node --test tools/test_app.js >/dev/null 2>&1; then row "$OK" "Unit tests" "pass"
+else row "$WARN" "Unit tests" "**fail**: run \`python3 -I -m unittest discover -s tools -v\` and \`node --test tools/test_app.js\`"; fi
 
 # 2. private files must stay git-ignored
 tracked=$(git ls-files | grep -E '(^|/)(config\.js|tv\.env|NOTATKI\.md)$|^app/logos/|\.(p12|pem|pwd|key)$|password\.txt$' || true)
@@ -47,7 +47,10 @@ else row "$WARN" "Example radio streams" "not working:$dead"; fi
 api=""
 curl -sf -m 10 'https://api.open-meteo.com/v1/forecast?latitude=52.23&longitude=21.01&current=temperature_2m' >/dev/null || api="$api forecast"
 curl -sf -m 10 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=52.23&longitude=21.01&current=pm10' >/dev/null || api="$api air-quality"
-if [ -z "$api" ]; then row "$OK" "Open-Meteo APIs" "reachable"; else row "$WARN" "Open-Meteo APIs" "**down:**$api"; fi
+# GIOS: the app reads these Polish field names; a rename makes it fall back to the model without a word
+curl -sf -m 10 'https://api.gios.gov.pl/pjp-api/v1/rest/aqindex/getIndex/400' | grep -q 'Wartość indeksu' || api="$api gios"
+if [ -z "$api" ]; then row "$OK" "Open-Meteo and GIOŚ APIs" "reachable, GIOŚ format as expected"
+else row "$WARN" "Data APIs" "**down or changed:**$api"; fi
 
 # 7. GitHub Actions: latest major versions and token permissions
 if command -v gh >/dev/null; then

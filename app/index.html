@@ -296,7 +296,9 @@ var GIOS_IDX = ['bardzo dobry', 'dobry', 'umiarkowany', 'dostateczny', 'zły', '
 var giosPm25 = null;                               // id czujnika PM2.5 na stacji, szukany raz
 function loadAir(q) {
   var model = function () {
-    get('https://air-quality-api.open-meteo.com/v1/air-quality?' + q + '&current=pm10,pm2_5,european_aqi', renderAir, 'Powietrze');
+    // oba zrodla padly: zdejmij stara plakietke, zeby nie udawala aktualnej
+    get('https://air-quality-api.open-meteo.com/v1/air-quality?' + q + '&current=pm10,pm2_5,european_aqi', renderAir, 'Powietrze',
+        function (msg) { setAir(null); fail('Powietrze', msg); });
   };
   if (!CFG.giosStation) { model(); return; }
   get(GIOS + 'aqindex/getIndex/' + CFG.giosStation, function (d) {
@@ -368,15 +370,15 @@ function render(d) {
 
 function renderAir(d) {
   var c = d.current, a = aqi(c.european_aqi);
-  if (a) setAir(a[0], a[1], c.pm2_5, 'model');
+  if (a) setAir(a[0], a[1], c.pm2_5, 'model'); else setAir(null);
 }
-// nazwa i zrodlo pochodza z tego pliku, pm to liczba - do innerHTML nie trafia tekst z sieci
+// nazwa i zrodlo pochodza z tego pliku, pm to liczba - do innerHTML nie trafia tekst z sieci; nazwa null = bez plakietki
 function setAir(nazwa, ton, pm, zrodlo) {
-  powietrze = '<span class="tag ' + ton + '">Powietrze: ' + nazwa +
-    (typeof pm === 'number' ? ' · PM2.5 ' + Math.round(pm) : '') + ' · ' + zrodlo + '</span>';
+  powietrze = nazwa ? '<span class="tag ' + ton + '">Powietrze: ' + nazwa +
+    (typeof pm === 'number' ? ' · PM2.5 ' + Math.round(pm) : '') + ' · ' + zrodlo + '</span>' : '';
   var stary = $('meta').getElementsByClassName('tag')[0];
   if (stary) stary.parentNode.removeChild(stary);
-  $('meta').insertAdjacentHTML('beforeend', powietrze);
+  if (powietrze) $('meta').insertAdjacentHTML('beforeend', powietrze);
 }
 
 // ----- przelaczanie motywu (strzalka gora/dol) -----
@@ -459,7 +461,8 @@ document.addEventListener('keydown', function (e) {
   else if (k === 13) { graj(fokus); e.preventDefault(); }
   else if (k >= 49 && k <= 48 + STACJE.length) { graj(k - 49); }            // klawisze 1-5
   else if (k === 19 || k === 413) { stop(); }                                // pauza / stop
-  else if (k === 10252 || k === 415) { if (grajaca >= 0) stop(); else graj(fokus); }   // play/pauza
+  else if (k === 10252) { if (grajaca >= 0) stop(); else graj(fokus); }      // play/pauza
+  else if (k === 415) { if (grajaca < 0) graj(fokus); }                       // play: tylko wlacza
 });
 radioRender('');
 

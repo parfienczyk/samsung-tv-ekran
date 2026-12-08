@@ -91,7 +91,8 @@ PW=$(cat ~/tizen-studio-data/keystore/ekran/password.txt)
   -d ~/tizen-studio-data/keystore/ekran/distributor.p12 -dp "$PW"
 ```
 The certificates are valid for one year. Updates must be signed with the same author certificate. With
-a new one, uninstall the app from the TV first.
+a new one, uninstall the app from the TV first. To renew, pass a new `--out` folder: the script refuses
+to overwrite an existing `author.p12`, so the old keys stay until the new ones work.
 
 ### 4. Deploy
 ```sh
@@ -103,7 +104,8 @@ and app ids come from `app/config.xml`.
 
 ## Tips
 
-- Tests for the certificate callback parser: `python3 -I -m unittest discover -s tools`
+- Tests: `python3 -I -m unittest discover -s tools` (certificate script) and `node --test tools/test_app.js`
+  (the app: air quality sources and remote keys, no dependencies).
 - **Autostart:** "Autorun Last App" on 2019 and 2020 Samsung TVs doesn't reopen sideloaded apps. Move
   the app to the first spot on the Home bar instead.
 - Sideloaded apps usually keep working after Developer Mode is turned off. A factory reset removes them.

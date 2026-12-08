@@ -18,8 +18,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install cryptography
-      - name: Unit tests (certificate callback parser)
+      - name: Unit tests (certificate script)
         run: python -I -m unittest discover -s tools -v
+      - name: App tests (air quality sources, remote keys)
+        run: node --test tools/test_app.js
       - name: Manifest and example config are valid
         run: |
           python -c "import xml.dom.minidom; xml.dom.minidom.parse('app/config.xml')"

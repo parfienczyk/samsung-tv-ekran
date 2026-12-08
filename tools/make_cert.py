@@ -200,6 +200,8 @@ def main():
                                          "downloaded automatically when missing)")
     args = parser.parse_args()
     out_dir = os.path.abspath(args.out)
+    if os.path.exists(os.path.join(out_dir, "author.p12")):
+        sys.exit(f"{out_dir} already holds author.p12. Keep it and pass a new --out (e.g. ...-2027).")
     os.makedirs(out_dir, exist_ok=True)
     ca_dir = os.path.abspath(args.ca_dir) if args.ca_dir else os.path.join(out_dir, "ca")
     ensure_ca_certs(ca_dir)

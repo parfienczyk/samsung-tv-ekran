@@ -1,5 +1,7 @@
-"""Samsung's sign-in callback formats that make_cert._extract must read. Run: python3 -I -m unittest discover -s tools"""
-import importlib.util, json, os, unittest, urllib.parse
+"""Samsung's sign-in callback formats that make_cert._extract must read, and that old keys are never overwritten.
+Run: python3 -I -m unittest discover -s tools"""
+import importlib.util, json, os, tempfile, unittest, urllib.parse
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location('make_cert', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_cert.py'))
 make_cert = importlib.util.module_from_spec(spec)
@@ -25,6 +27,18 @@ class ExtractTest(unittest.TestCase):
     def test_no_token(self):
         data, _ = make_cert._extract('error=access_denied')
         self.assertIsNone(data.get('access_token'))
+
+
+class KeepOldKeysTest(unittest.TestCase):
+    def test_refuses_to_overwrite_author_p12(self):
+        with tempfile.TemporaryDirectory() as out:
+            open(os.path.join(out, 'author.p12'), 'wb').close()
+            with mock.patch('sys.argv', ['make_cert.py', 'DUID', '--out', out]), \
+                 mock.patch.object(make_cert, 'ensure_ca_certs') as download:
+                with self.assertRaises(SystemExit):
+                    make_cert.main()
+            download.assert_not_called()           # stops before any network call
+            self.assertEqual(os.path.getsize(os.path.join(out, 'author.p12')), 0)
 
 
 if __name__ == '__main__':
