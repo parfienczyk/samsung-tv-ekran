@@ -6,6 +6,9 @@ on:
     tags: ['v*']
   pull_request:
 
+permissions:
+  contents: read    # the release job below asks for write itself
+
 jobs:
   test:
     runs-on: ubuntu-latest

@@ -1,0 +1,95 @@
+#!/bin/bash
+# Monthly security / health audit. Prints a Markdown report (used by .github/workflows/audit.yml).
+# usage: tools/audit.sh            (needs: git, curl, python3 with cryptography; gh for the Actions check)
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+OK='✅'; WARN='⚠️'
+row() { echo "| $1 | $2 | $3 |"; }
+
+echo "## Automatic checks"
+echo
+echo "| | Check | Result |"
+echo "|---|---|---|"
+
+# 1. tests
+if python3 -I -m unittest discover -s tools >/dev/null 2>&1; then row "$OK" "Unit tests" "pass"
+else row "$WARN" "Unit tests" "**fail**: run \`python3 -I -m unittest discover -s tools -v\`"; fi
+
+# 2. private files must stay git-ignored
+tracked=$(git ls-files | grep -E '(^|/)(config\.js|tv\.env|NOTATKI\.md)$|^app/logos/|\.(p12|pem|pwd|key)$|password\.txt$' || true)
+if [ -z "$tracked" ]; then row "$OK" "Private files (config.js, tv.env, keys, logos) not in git" "none tracked"
+else row "$WARN" "Private files in git" "**tracked:** $(echo $tracked)"; fi
+
+# 3. secrets in tracked files and in history
+pat='BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_|sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|access_token"? *[:=] *"[A-Za-z0-9]'
+now=$(git grep -nIE "$pat" -- . ':!tools/audit.sh' | head -5)
+hist=$(git log -p --all -- . ':!tools/audit.sh' | grep -cE "$pat" || true)
+if [ -z "$now" ] && [ "$hist" = "0" ]; then row "$OK" "Secrets (keys, tokens) in files and history" "none found"
+else row "$WARN" "Secrets" "**possible secret:** files: ${now:-none}; history matches: $hist"; fi
+
+# 4. plain-HTTP URLs (traffic that can be read or changed on the way)
+http=$(git grep -hoE "http://[^'\" )]+" -- app tools ':!tools/vendor' | grep -vE 'localhost|www\.w3\.org|tizen\.org/(ns|privilege|feature)|developer\.samsung\.com/privilege' | sort -u)
+if [ -z "$http" ]; then row "$OK" "Plain-HTTP URLs in app/tools" "none"
+else row "$WARN" "Plain-HTTP URLs in app/tools" "$(echo $http)"; fi
+
+# 5. radio streams in the example config still answer with audio
+dead=""; n=0
+for u in $(grep -oE "https?://[^']+" app/config.example.js); do
+  n=$((n+1))
+  ct=$(curl -s -L -m 8 -r 0-2047 -o /dev/null -w '%{http_code} %{content_type}' "$u" 2>/dev/null)
+  case "$ct" in 2??\ audio/*|2??\ application/ogg*) ;; *) dead="$dead $u ($ct)";; esac
+done
+if [ -z "$dead" ]; then row "$OK" "Example radio streams ($n)" "all answer with audio"
+else row "$WARN" "Example radio streams" "not working:$dead"; fi
+
+# 6. data APIs reachable
+api=""
+curl -sf -m 10 'https://api.open-meteo.com/v1/forecast?latitude=52.23&longitude=21.01&current=temperature_2m' >/dev/null || api="$api forecast"
+curl -sf -m 10 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=52.23&longitude=21.01&current=pm10' >/dev/null || api="$api air-quality"
+if [ -z "$api" ]; then row "$OK" "Open-Meteo APIs" "reachable"; else row "$WARN" "Open-Meteo APIs" "**down:**$api"; fi
+
+# 7. GitHub Actions: latest major versions and token permissions
+if command -v gh >/dev/null; then
+  old=""
+  for use in $(grep -hoE 'uses: [a-z0-9_.-]+/[a-z0-9_.-]+@v[0-9]+' .github/workflows/*.yml | sed 's/uses: //' | sort -u); do
+    repo=${use%@*}; have=${use#*@v}
+    latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null | grep -oE '^v[0-9]+' | tr -d v)
+    [ -n "$latest" ] && [ "$latest" -gt "$have" ] && old="$old $repo@v$have→v$latest"
+  done
+  if [ -z "$old" ]; then row "$OK" "GitHub Actions versions" "up to date"; else row "$WARN" "GitHub Actions versions" "newer:$old"; fi
+fi
+noperm=$(for f in .github/workflows/*.yml; do grep -qE '^permissions:' "$f" || echo "$(basename "$f")"; done)
+if [ -z "$noperm" ]; then row "$OK" "Workflows set token permissions at the top" "all"
+else row "$WARN" "Workflows without top-level \`permissions:\`" "$(echo $noperm) (token may get write access)"; fi
+
+# 8. vendored code changed upstream? (review before updating)
+up=$(curl -sf -m 15 https://raw.githubusercontent.com/simbasjungles/free-my-tv/main/tizen/install.py | shasum -a 256 | cut -c1-12)
+mine=$(shasum -a 256 tools/vendor/freemytv_install.py | cut -c1-12)
+if [ -z "$up" ]; then row "$WARN" "Vendored free-my-tv install.py" "could not fetch upstream"
+elif [ "$up" = "$mine" ]; then row "$OK" "Vendored free-my-tv install.py" "same as upstream"
+else row "$WARN" "Vendored free-my-tv install.py" "upstream changed: read the diff, update only if it fixes something"; fi
+
+# 9. innerHTML sinks (places where text becomes HTML) - informational
+sinks=$(grep -c 'innerHTML' app/index.html)
+row "ℹ️" "\`innerHTML\` uses in app/index.html" "$sinks (values from the network must be numbers or checked)"
+
+cat <<'EOF'
+
+## Manual checklist
+
+- [ ] TV: Developer Mode is **off** when nothing is being deployed (Apps → `12345`)
+- [ ] TV: firmware is up to date (Settings → Support → Software Update)
+- [ ] Mac: Samsung certificate still valid (it lasts one year, renew a few weeks before)
+- [ ] Mac: `~/tizen-studio-data/keystore/` is readable only by you (`ls -l`: `-rw-------`)
+- [ ] GitHub: no open security alerts (Security tab) and no unknown collaborators or deploy keys
+- [ ] Every ⚠️ above: fixed, or written down below why it is fine
+
+## Findings
+
+**OK:**
+-
+
+**To improve:**
+-
+EOF

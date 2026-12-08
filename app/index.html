@@ -183,7 +183,8 @@ var MIES = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sie
 
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 function $(id) { return document.getElementById(id); }
-function hhmm(iso) { return iso.split('T')[1]; }               // "2026-12-08T07:27" -> "07:27"
+// "2026-12-08T07:27" -> "07:27"; przepuszcza tylko HH:MM, bo wynik trafia do innerHTML
+function hhmm(iso) { var m = /T(\d\d:\d\d)/.exec(String(iso)); return m ? m[1] : '--:--'; }
 function t(v) { return Math.round(v) + '°'; }
 
 // ----- zegar + tryb nocny -----
