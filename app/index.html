@@ -9,28 +9,32 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
   /* Pisane pod stara przegladarke Tizen 5 (2019, Chromium ~63): grid-gap zamiast gap, bez flex-gap, ES5 */
+  /* jedna rodzina cieplej szarosci (odcien ~40°) w obu motywach; akcenty maja te same odcienie,
+     zmienia sie tylko jasnosc: ciemniejsze na jasnym tle, jasniejsze na ciemnym */
   :root {
-    --bg: #F7F6F3; --card: #FFFFFF; --line: #EAEAEA; --track: #F1F0EC;
-    --ink: #2F3437; --strong: #111111; --muted: #787774; --faint: #A5A39E;
-    --y-bg: #FBF3DB; --y-fg: #956400;  --b-bg: #E1F3FE; --b-fg: #1F6C9F;
-    --g-bg: #EDF3EC; --g-fg: #346538;  --r-bg: #FDEBEC; --r-fg: #9F2F2D;
-    --n-bg: #F1F0EC; --n-fg: #5F5E5A;
+    --bg: #F3F1EC; --card: #FBFAF7; --line: #E4E0D8; --track: #EAE7E0;
+    --ink: #3B3833; --strong: #1D1B18; --muted: #7D786F; --faint: #AAA49A;
+    --y-bg: #F5ECD6; --y-fg: #9A6B12;  --b-bg: #E2EBF1; --b-fg: #3D6C8F;
+    --g-bg: #E4EDE3; --g-fg: #4B7352;  --r-bg: #F5E3E0; --r-fg: #A4473F;
+    --n-bg: #ECE9E3; --n-fg: #6A655D;
+    --glow: rgba(214, 178, 120, 0.08);
     --sans: 'Geist', 'Helvetica Neue', sans-serif;
     --mono: 'Geist Mono', 'Menlo', monospace;
   }
-  /* motyw ciemny: ta sama paleta w ciemnej, przygaszonej wersji (recznie albo automatycznie w nocy) */
+  /* motyw ciemny: ta sama paleta odwrocona (recznie albo automatycznie w nocy) */
   body.dark {
-    --bg: #111110; --card: #171716; --line: #242422; --track: #222220;
-    --ink: #A9A7A1; --strong: #D6D3CC; --muted: #74726C; --faint: #4D4C48;
-    --y-bg: #29231A; --y-fg: #C9A24E;  --b-bg: #15212B; --b-fg: #76A6CA;
-    --g-bg: #18231A; --g-fg: #82B085;  --r-bg: #2C1918; --r-fg: #D3827F;
-    --n-bg: #1F1F1D; --n-fg: #8F8D87;
+    --bg: #151412; --card: #1C1B18; --line: #2B2925; --track: #2B2925;
+    --ink: #B7B1A6; --strong: #ECE7DE; --muted: #878176; --faint: #57534B;
+    --y-bg: #2A2316; --y-fg: #D4A956;  --b-bg: #19222A; --b-fg: #87AECB;
+    --g-bg: #1A231B; --g-fg: #8FB894;  --r-bg: #2C1C19; --r-fg: #D78E86;
+    --n-bg: #25231F; --n-fg: #979186;
+    --glow: rgba(214, 178, 120, 0.05);
   }
   html, body { margin: 0; height: 100%; overflow: hidden; cursor: none; }
   body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-weight: 400;
     -webkit-font-smoothing: antialiased; transition: transform 2s ease; }
   #glow { position: fixed; left: -2vw; top: -2vh; right: -2vw; bottom: -2vh; pointer-events: none;   /* zapas na drift */
-    background: radial-gradient(ellipse at 10% 0%, rgba(214, 178, 120, 0.07), rgba(214, 178, 120, 0) 55%); }
+    background: radial-gradient(ellipse at 10% 0%, var(--glow), rgba(214, 178, 120, 0) 55%); }
 
   #wrap { position: absolute; left: 4.2vw; right: 4.2vw; top: 6vh; bottom: 7vh;
     display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr 15vh;
@@ -59,8 +63,8 @@
   /* ===== lewa strona: zegar + teraz (bez karty, jak ekran blokady) ===== */
   #hero { grid-column: 1 / 8; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 0.4vh 0.3vw 0.6vh; }
   #place { font-family: var(--mono); font-size: 0.85vw; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-  #clock { font-size: 16vw; font-weight: 250; line-height: 0.86; letter-spacing: -0.055em; color: var(--strong);
-    margin: 1.2vh 0 0 -0.6vw; font-variant-numeric: tabular-nums; }
+  #clock { font-size: 11.5vw; font-weight: 250; line-height: 0.86; letter-spacing: -0.05em; color: var(--strong);
+    margin: 1.6vh 0 0 -0.4vw; font-variant-numeric: tabular-nums; }
   #date { font-size: 1.9vw; letter-spacing: -0.015em; margin-top: 2.2vh; color: var(--muted); }
   #date b { font-weight: 500; color: var(--strong); }
 
@@ -94,9 +98,14 @@
 
   /* ===== radio ===== */
   #cRadio { grid-column: 1 / 13; grid-row: 2; display: flex; align-items: center; padding-top: 1.6vh; padding-bottom: 1.6vh; }
-  #cRadio > .label { width: 7vw; flex-shrink: 0; }
-  #radio { flex: 1; display: flex; height: 100%; }
-  .st { flex: 1; margin-right: 0.9vw; padding: 0 1vw; display: flex; align-items: center; box-sizing: border-box;
+  /* rzad stacji przesuwany w bok: #track jedzie transformem, krawedz z kolejnymi stacjami lekko wygaszona */
+  #radio { flex: 1; height: 100%; overflow: hidden; }
+  #radio.fr { -webkit-mask-image: linear-gradient(to right, #000 95%, transparent); }
+  #radio.fl { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%); }
+  #radio.fl.fr { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
+  #track { position: relative; display: flex; height: 100%;
+    -webkit-transition: -webkit-transform 450ms cubic-bezier(0.16, 1, 0.3, 1); transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .st { flex: 0 0 15.6vw; width: 15.6vw; margin-right: 0.9vw; padding: 0 1vw; display: flex; align-items: center; box-sizing: border-box;
     border: 1px solid var(--line); border-radius: 10px; color: var(--ink); white-space: nowrap; overflow: hidden;
     transition: background 200ms ease, border-color 200ms ease, color 200ms ease; cursor: pointer; }
   .st:last-child { margin-right: 0; }
@@ -156,8 +165,7 @@
     <div id="days"></div>
   </section>
   <section class="card rise" id="cRadio" style="animation-delay:200ms">
-    <div class="label" id="lblRadio"></div>
-    <div id="radio"></div>
+    <div id="radio"><div id="track"></div></div>
   </section>
 </div>
 <div id="sig"></div>
@@ -175,6 +183,8 @@ var MOTYW_NAZWA = { auto: 'automatyczny', light: 'jasny', dark: 'ciemny' };
 var MOTYW_KLUCZ = 'motyw_' + (CFG.theme || 'auto');   // zmiana theme w config.js kasuje wybor z pilota
 var motyw = CFG.theme || 'auto';
 try { motyw = localStorage.getItem(MOTYW_KLUCZ) || motyw; } catch (e) {}
+var wymus = typeof location !== 'undefined' && /[?&]motyw=(\w+)/.exec(location.search);   // podglad: index.html?motyw=dark
+if (wymus) motyw = wymus[1];
 if (!MOTYW_NAZWA[motyw]) motyw = 'auto';
 
 var DNI = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
@@ -212,7 +222,6 @@ var ICONS = {
   "cloud-snow": "<path d=\"M184,208a16,16,0,1,1-16-16A16,16,0,0,1,184,208Zm-64-16a16,16,0,1,0,16,16A16,16,0,0,0,120,192Zm-48,0a16,16,0,1,0,16,16A16,16,0,0,0,72,192ZM236,92a80.09,80.09,0,0,1-80,80H76A56,56,0,0,1,76,60a56.76,56.76,0,0,1,6.39.36A80.08,80.08,0,0,1,236,92Zm-24,0a56.06,56.06,0,0,0-112-3.31,12,12,0,1,1-24-1.38c.06-1.11.15-2.21.26-3.31H76a32,32,0,0,0,0,64h80A56.06,56.06,0,0,0,212,92Z\"/>",
   "cloud-sun": "<path d=\"M164,68a80.39,80.39,0,0,0-18.46,2.15,59.87,59.87,0,0,0-6-7.42l7.57-10.82a12,12,0,0,0-19.66-13.77L119.87,49A59.85,59.85,0,0,0,97.61,44l-2.3-13a12,12,0,0,0-23.63,4.17l2.3,13A60,60,0,0,0,54.77,60.47L43.91,52.86A12,12,0,0,0,30.14,72.52L41,80.11A59.45,59.45,0,0,0,36,102.36l-13,2.3a12,12,0,0,0,2.07,23.82,12.59,12.59,0,0,0,2.1-.18l13-2.3a59.29,59.29,0,0,0,3.44,7.25A56,56,0,0,0,84,228h80a80,80,0,0,0,0-160ZM96,68a36,36,0,0,1,26.45,11.61,80.37,80.37,0,0,0-32.06,36.75A56.5,56.5,0,0,0,84,116a55.84,55.84,0,0,0-20.33,3.83A36,36,0,0,1,96,68Zm68,136H84a32,32,0,0,1,0-64h.28c-.11,1.1-.2,2.2-.26,3.3a12,12,0,0,0,24,1.4,55.78,55.78,0,0,1,1.74-11l.15-.55A56.06,56.06,0,1,1,164,204Z\"/>",
   "moon": "<path d=\"M236.37,139.4a12,12,0,0,0-12-3A84.07,84.07,0,0,1,119.6,31.59a12,12,0,0,0-15-15A108.86,108.86,0,0,0,49.69,55.07,108,108,0,0,0,136,228a107.09,107.09,0,0,0,64.93-21.69,108.86,108.86,0,0,0,38.44-54.94A12,12,0,0,0,236.37,139.4Zm-49.88,47.74A84,84,0,0,1,68.86,69.51,84.93,84.93,0,0,1,92.27,48.29Q92,52.13,92,56A108.12,108.12,0,0,0,200,164q3.87,0,7.71-.27A84.79,84.79,0,0,1,186.49,187.14Z\"/>",
-  "radio": "<path d=\"M160,172a36,36,0,1,0-36-36A36,36,0,0,0,160,172Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,160,124Zm56-64H113.76l81.69-24.5a12,12,0,0,0-6.9-23l-160,48A12,12,0,0,0,20,72V192a20,20,0,0,0,20,20H216a20,20,0,0,0,20-20V80A20,20,0,0,0,216,60Zm-4,128H44V84H212ZM60,116a12,12,0,0,1,12-12H96a12,12,0,0,1,0,24H72A12,12,0,0,1,60,116Zm0,40a12,12,0,0,1,12-12H96a12,12,0,0,1,0,24H72A12,12,0,0,1,60,156Z\"/>",
   "sun": "<path d=\"M116,36V20a12,12,0,0,1,24,0V36a12,12,0,0,1-24,0Zm80,92a68,68,0,1,1-68-68A68.07,68.07,0,0,1,196,128Zm-24,0a44,44,0,1,0-44,44A44.05,44.05,0,0,0,172,128ZM51.51,68.49a12,12,0,1,0,17-17l-12-12a12,12,0,0,0-17,17Zm0,119-12,12a12,12,0,0,0,17,17l12-12a12,12,0,1,0-17-17ZM196,72a12,12,0,0,0,8.49-3.51l12-12a12,12,0,0,0-17-17l-12,12A12,12,0,0,0,196,72Zm8.49,115.51a12,12,0,0,0-17,17l12,12a12,12,0,0,0,17-17ZM48,128a12,12,0,0,0-12-12H20a12,12,0,0,0,0,24H36A12,12,0,0,0,48,128Zm80,80a12,12,0,0,0-12,12v16a12,12,0,0,0,24,0V220A12,12,0,0,0,128,208Zm108-92H220a12,12,0,0,0,0,24h16a12,12,0,0,0,0-24Z\"/>",
   "sun-horizon": "<path d=\"M240,148H203.89c.07-1.33.11-2.66.11-4a76,76,0,0,0-152,0c0,1.34,0,2.67.11,4H16a12,12,0,0,0,0,24H240a12,12,0,0,0,0-24ZM76,144a52,52,0,0,1,104,0c0,1.34-.07,2.67-.17,4H76.17C76.07,146.67,76,145.34,76,144Zm144,56a12,12,0,0,1-12,12H48a12,12,0,0,1,0-24H208A12,12,0,0,1,220,200ZM12.62,92.21a12,12,0,0,1,15.17-7.59l12,4a12,12,0,1,1-7.58,22.77l-12-4A12,12,0,0,1,12.62,92.21Zm56-48.41a12,12,0,1,1,22.76-7.59l4,12A12,12,0,1,1,72.62,55.8Zm140,60a12,12,0,0,1,7.59-15.18l12-4a12,12,0,0,1,7.58,22.77l-12,4a12,12,0,0,1-15.17-7.59Zm-48-55.59,4-12a12,12,0,1,1,22.76,7.59l-4,12a12,12,0,1,1-22.76-7.59Z\"/>",
   "thermometer-simple": "<path d=\"M180,150.69V56A52,52,0,0,0,76,56v94.69a64,64,0,1,0,104,0ZM128,228a40,40,0,0,1-30.91-65.39,12,12,0,0,0,2.91-7.83V56a28,28,0,0,1,56,0v98.77a12,12,0,0,0,2.77,7.68A40,40,0,0,1,128,228Zm24-40a24,24,0,1,1-36-20.78V92a12,12,0,0,1,24,0v75.22A24,24,0,0,1,152,188Z\"/>",
@@ -422,7 +431,19 @@ function radioRender(stan) {
         : '<span class="ini">' + inicjaly(STACJE[i][0]) + '</span>') + '</div>' +
       '<div><span class="nm">' + STACJE[i][0] + '</span><span class="s">' + opis + '</span></div></div>';
   }
-  $('radio').innerHTML = html;
+  $('track').innerHTML = html;
+  przewin();
+}
+// przesuwa rzad tak, zeby stacja z fokusem byla cala widoczna i poza wygaszonymi krawedziami (5% z kazdej strony)
+var przesuniecie = 0;
+function przewin() {
+  var tor = $('track'), okno = $('radio').offsetWidth, el = tor.children && tor.children[fokus];
+  if (!el || !okno) return;
+  var maks = Math.max(0, tor.scrollWidth - okno), m = okno * 0.06, l = el.offsetLeft - m, p = el.offsetLeft + el.offsetWidth + m;
+  if (l < przesuniecie) przesuniecie = l; else if (p > przesuniecie + okno) przesuniecie = p - okno;
+  przesuniecie = Math.max(0, Math.min(maks, przesuniecie));
+  tor.style.webkitTransform = tor.style.transform = 'translateX(' + (-przesuniecie) + 'px)';
+  $('radio').className = (przesuniecie > 0 ? 'fl' : '') + (przesuniecie < maks ? ' fr' : '');
 }
 var radioStan = '';
 function stan(txt) { radioStan = txt; radioRender(txt); }
@@ -459,7 +480,7 @@ document.addEventListener('keydown', function (e) {
   if (k === 37) { fokus = (fokus + STACJE.length - 1) % STACJE.length; radioRender(radioStan); e.preventDefault(); }
   else if (k === 39) { fokus = (fokus + 1) % STACJE.length; radioRender(radioStan); e.preventDefault(); }
   else if (k === 13) { graj(fokus); e.preventDefault(); }
-  else if (k >= 49 && k <= 48 + STACJE.length) { graj(k - 49); }            // klawisze 1-5
+  else if (k >= 49 && k <= 48 + Math.min(9, STACJE.length)) { graj(k - 49); } // klawisze 1-9
   else if (k === 19 || k === 413) { stop(); }                                // pauza / stop
   else if (k === 10252) { if (grajaca >= 0) stop(); else graj(fokus); }      // play/pauza
   else if (k === 415) { if (grajaca < 0) graj(fokus); }                       // play: tylko wlacza
@@ -476,7 +497,6 @@ if (typeof tizen !== 'undefined') {
 $('place').textContent = CFG.place || '';
 if (CFG.signature) $('sig').innerHTML = icon('heart-fill') + CFG.signature;
 $('lblDays').innerHTML = icon('calendar-blank') + 'Prognoza';
-$('lblRadio').innerHTML = icon('radio') + 'Radio';
 if (!STACJE.length) { $('cRadio').style.display = 'none'; $('wrap').style.gridTemplateRows = '1fr'; }
 tick(); setInterval(tick, 1000);
 loadAll(); setInterval(loadAll, ODSWIEZ_MIN * 60000);
