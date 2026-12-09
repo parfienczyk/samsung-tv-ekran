@@ -1,4 +1,4 @@
-// Tests for the app script in app/index.html: air quality sources and remote keys.
+// Tests for the app script in app/index.html: air quality sources, remote keys and night hours.
 // Runs the inline <script> in a bare sandbox with fake DOM, network and audio. No dependencies.
 // Run: node --test tools/test_app.js
 'use strict';
@@ -25,7 +25,8 @@ function element() {
 }
 
 // routes: url fragment -> JSON body (200), a number (that HTTP status) or null (network error)
-function start(config, routes) {
+// now: optional timestamp the app sees as the current time
+function start(config, routes, now) {
   const els = {}, keys = [];
   const ctx = {
     document: {
@@ -34,7 +35,12 @@ function start(config, routes) {
       body: { className: '', style: {} },
     },
     localStorage: { getItem: () => null, setItem() {} },
-    Audio: function () { return { addEventListener() {}, play() {}, pause() {}, removeAttribute() {}, load() {} }; },
+    // fire(type) runs the app's handler for that audio event; plays counts play() calls
+    Audio: function () {
+      const on = {};
+      return { plays: 0, addEventListener(type, fn) { on[type] = fn; }, fire(type) { on[type](); },
+               play() { this.plays++; }, pause() {}, removeAttribute() {}, load() {} };
+    },
     XMLHttpRequest: function () {
       const x = this;
       x.open = (_, url) => { x.url = url; };
@@ -51,6 +57,7 @@ function start(config, routes) {
     routes,
   };
   ctx.window = ctx;
+  if (now) ctx.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } };
   ctx.EKRAN = config;
   vm.createContext(ctx);
   vm.runInContext(SCRIPT, ctx);
@@ -93,11 +100,34 @@ test('remote: Play only starts, Play/Pause toggles', () => {
   const app = start({ stations: [['Radio', 'https://example.invalid/stream']] }, { forecast: FORECAST, 'air-quality-api': MODEL_OK['air-quality-api'] });
   const PLAY = 415, PLAY_PAUSE = 10252;
   app.press(PLAY);
-  assert.strictEqual(app.ctx.grajaca, 0);
+  assert.strictEqual(app.ctx.playing, 0);
   app.press(PLAY);
-  assert.strictEqual(app.ctx.grajaca, 0, 'Play on a playing station must not stop it');
+  assert.strictEqual(app.ctx.playing, 0, 'Play on a playing station must not stop it');
   app.press(PLAY_PAUSE);
-  assert.strictEqual(app.ctx.grajaca, -1);
+  assert.strictEqual(app.ctx.playing, -1);
   app.press(PLAY_PAUSE);
-  assert.strictEqual(app.ctx.grajaca, 0);
+  assert.strictEqual(app.ctx.playing, 0);
+});
+
+test('remote: after the stream drops, OK, Play and Play/Pause restart it instead of stopping', () => {
+  const app = start({ stations: [['Radio', 'https://example.invalid/stream']] }, { forecast: FORECAST, 'air-quality-api': MODEL_OK['air-quality-api'] });
+  const OK = 13, PLAY = 415, PLAY_PAUSE = 10252;
+  for (const [key, event] of [[OK, 'ended'], [PLAY, 'error'], [PLAY_PAUSE, 'ended']]) {
+    app.press(OK);                                   // start (or restart after the previous round)
+    const plays = app.ctx.audio.plays;
+    app.ctx.audio.fire(event);
+    app.press(key);
+    assert.strictEqual(app.ctx.playing, 0, 'key ' + key + ' after ' + event + ' must not stop the radio');
+    assert.strictEqual(app.ctx.audio.plays, plays + 1, 'key ' + key + ' after ' + event + ' must reconnect');
+    app.ctx.audio.fire('playing');
+    app.press(OK);                                   // a working stream: OK still turns it off
+    assert.strictEqual(app.ctx.playing, -1);
+  }
+});
+
+test('night hours wrap past midnight: auto theme is dark at 23:00 and 05:00, light at 12:00', () => {
+  const at = (h) => start({ nightFrom: 22, nightTo: 6 }, { forecast: FORECAST }, new Date(2026, 11, 9, h, 0).getTime());
+  assert.match(at(23).ctx.document.body.className, /\bdark\b/);
+  assert.match(at(5).ctx.document.body.className, /\bdark\b/);
+  assert.doesNotMatch(at(12).ctx.document.body.className, /\bdark\b/);
 });

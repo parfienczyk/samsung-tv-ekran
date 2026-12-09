@@ -50,7 +50,7 @@ To find your nearest GIOŚ station id (put your own `lat`/`lon` in the command):
 curl -s 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=500' | python3 -c "import json,sys,math; lat,lon=52.23,21.01; s=json.load(sys.stdin)['Lista stacji pomiarowych']; [print(x['Identyfikator stacji'], x['Nazwa stacji']) for x in sorted(s,key=lambda x:math.hypot(float(x['WGS84 φ N'])-lat,(float(x['WGS84 λ E'])-lon)*0.6))[:3]]"
 ```
 
-To preview, open `app/index.html` in a desktop browser (add `?motyw=light` or `?motyw=dark` to force a theme). A desktop browser blocks the GIOŚ API (CORS), so the
+To preview, open `app/index.html` in a desktop browser (add `?theme=light` or `?theme=dark` to force a theme). A desktop browser blocks the GIOŚ API (CORS), so the
 preview always shows the model data.
 
 ## Install on the TV
@@ -109,7 +109,7 @@ and app ids come from `app/config.xml`.
 ## Tips
 
 - Tests: `python3 -I -m unittest discover -s tools` (certificate script) and `node --test tools/test_app.js`
-  (the app: air quality sources and remote keys, no dependencies).
+  (the app: air quality sources, remote keys and night hours, no dependencies).
 - **Autostart:** "Autorun Last App" on 2019 and 2020 Samsung TVs doesn't reopen sideloaded apps. Move
   the app to the first spot on the Home bar instead.
 - Sideloaded apps usually keep working after Developer Mode is turned off. A factory reset removes them.
@@ -135,7 +135,7 @@ with its owner's own Samsung certificate.
   of Samsung's sign-in callback.
 - Weather and air quality: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Air quality measurements in Poland:
   [GIOŚ](https://powietrze.gios.gov.pl) (Główny Inspektorat Ochrony Środowiska).
-- Fonts (bundled in `app/fonts/`, SIL Open Font License 1.1): [Geist and Geist Mono](https://github.com/vercel/geist-font).
+- Fonts (bundled in `app/fonts/`, SIL Open Font License 1.1): [Geist](https://github.com/vercel/geist-font), and [Inter Display](https://github.com/rsms/inter) for the clock digits.
 - Weather icons: [Phosphor Icons](https://phosphoricons.com), Bold weight, MIT, see `app/LICENSE-phosphor-icons`.
 - Not affiliated with Samsung. Radio stream URLs and station names belong to their broadcasters.
 

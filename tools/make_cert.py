@@ -196,14 +196,14 @@ def main():
     parser.add_argument("duids", nargs="+", help="DUID of each TV the app should install on")
     parser.add_argument("--out", default=os.path.expanduser("~/tizen-studio-data/keystore/ekran"),
                         help="where to write author.p12, distributor.p12 and password.txt")
-    parser.add_argument("--ca-dir", help="folder holding Samsung's CA files (default: <out>/ca, "
-                                         "downloaded automatically when missing)")
+    parser.add_argument("--ca-dir", help="folder holding Samsung's CA files (default: ca/ next to <out>, shared "
+                                         "between yearly renewals, downloaded automatically when missing)")
     args = parser.parse_args()
     out_dir = os.path.abspath(args.out)
     if os.path.exists(os.path.join(out_dir, "author.p12")):
         sys.exit(f"{out_dir} already holds author.p12. Keep it and pass a new --out (e.g. ...-2027).")
     os.makedirs(out_dir, exist_ok=True)
-    ca_dir = os.path.abspath(args.ca_dir) if args.ca_dir else os.path.join(out_dir, "ca")
+    ca_dir = os.path.abspath(args.ca_dir) if args.ca_dir else os.path.join(os.path.dirname(out_dir), "ca")
     ensure_ca_certs(ca_dir)
 
     server = HTTPServer(("127.0.0.1", 4794), CallbackHandler)
