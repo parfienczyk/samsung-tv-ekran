@@ -72,12 +72,12 @@ const MODEL_DOWN = { 'air-quality-api': 503 };
 
 test('GIOŚ answers: official index with measured PM2.5', () => {
   const app = start({ giosStation: 400 }, Object.assign({ forecast: FORECAST }, GIOS_OK, MODEL_DOWN));
-  assert.match(app.el('meta').innerHTML, /Powietrze: dobry · PM2\.5 12 · GIOŚ/);
+  assert.match(app.el('meta').innerHTML, /Powietrze<span class="m">dobry · PM2\.5 12 · GIOŚ/);
 });
 
 test('GIOŚ down: falls back to the model', () => {
   const app = start({ giosStation: 400 }, Object.assign({ forecast: FORECAST, 'aqindex/getIndex': 500 }, MODEL_OK));
-  assert.match(app.el('meta').innerHTML, /Powietrze: umiarkowana · PM2\.5 20 · model/);
+  assert.match(app.el('meta').innerHTML, /Powietrze<span class="m">umiarkowana · PM2\.5 20 · model/);
 });
 
 test('both air sources down after a good reading: the old tag goes away', () => {

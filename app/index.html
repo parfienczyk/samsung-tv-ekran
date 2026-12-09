@@ -12,32 +12,42 @@
   /* jedna rodzina cieplej szarosci (odcien ~40°) w obu motywach; akcenty maja te same odcienie,
      zmienia sie tylko jasnosc: ciemniejsze na jasnym tle, jasniejsze na ciemnym */
   :root {
-    --bg: #F3F1EC; --card: #FBFAF7; --line: #E4E0D8; --track: #EAE7E0;
+    --bg: #F3F1EC; --card: #FBFAF7; --lift: #FFFFFF; --line: #E4E0D8; --track: #EAE7E0;
     --ink: #3B3833; --strong: #1D1B18; --muted: #7D786F; --faint: #AAA49A;
     --y-bg: #F5ECD6; --y-fg: #9A6B12;  --b-bg: #E2EBF1; --b-fg: #3D6C8F;
     --g-bg: #E4EDE3; --g-fg: #4B7352;  --r-bg: #F5E3E0; --r-fg: #A4473F;
     --n-bg: #ECE9E3; --n-fg: #6A655D;
-    --glow: rgba(214, 178, 120, 0.08);
+    --glow: rgba(214, 178, 120, 0.08); --shadow: rgba(60, 48, 30, 0.16);
     --sans: 'Geist', 'Helvetica Neue', sans-serif;
-    --mono: 'Geist Mono', 'Menlo', monospace;
   }
   /* motyw ciemny: ta sama paleta odwrocona (recznie albo automatycznie w nocy) */
   body.dark {
-    --bg: #151412; --card: #1C1B18; --line: #2B2925; --track: #2B2925;
+    --bg: #151412; --card: #1C1B18; --lift: #282622; --line: #2B2925; --track: #2B2925;
     --ink: #B7B1A6; --strong: #ECE7DE; --muted: #878176; --faint: #57534B;
     --y-bg: #2A2316; --y-fg: #D4A956;  --b-bg: #19222A; --b-fg: #87AECB;
     --g-bg: #1A231B; --g-fg: #8FB894;  --r-bg: #2C1C19; --r-fg: #D78E86;
     --n-bg: #25231F; --n-fg: #979186;
-    --glow: rgba(214, 178, 120, 0.05);
+    --glow: rgba(214, 178, 120, 0.05); --shadow: rgba(0, 0, 0, 0.55);
   }
+  /* noc (jak StandBy w iPhonie): w spoczynku zostaje sam przygaszony zegar w jednym, ciemnoczerwonym kolorze */
+  body.night { --bg: #0C0B0A; --glow: rgba(0, 0, 0, 0); }
+  body.night #clock { color: #8E3B31; }
+  body.night #date, body.night #date b, body.night #mini, body.night #mini b, body.night #sig { color: #5A2721; }
+  body.night #place, body.night #now, body.night #meta, body.night #cDays, body.night #sig svg { opacity: 0; }
+  body.night #mini .logo { display: none; }
+
   html, body { margin: 0; height: 100%; overflow: hidden; cursor: none; }
   body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-weight: 400;
     -webkit-font-smoothing: antialiased; transition: transform 2s ease; }
+  /* zmiana motywu: kolory przechodza plynnie (klasa fade jest na body tylko na czas zmiany) */
+  body.fade, body.fade * {
+    -webkit-transition: background-color 1.6s ease, color 1.6s ease, border-color 1.6s ease, opacity 2s ease, height 500ms ease !important;
+    transition: background-color 1.6s ease, color 1.6s ease, border-color 1.6s ease, opacity 2s ease, height 500ms ease !important; }
   #glow { position: fixed; left: -2vw; top: -2vh; right: -2vw; bottom: -2vh; pointer-events: none;   /* zapas na drift */
     background: radial-gradient(ellipse at 10% 0%, var(--glow), rgba(214, 178, 120, 0) 55%); }
 
   #wrap { position: absolute; left: 4.2vw; right: 4.2vw; top: 6vh; bottom: 7vh;
-    display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr 15vh;
+    display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr auto;
     grid-gap: 2.4vh 1.4vw; }
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 2.6vh 1.8vw;
@@ -46,81 +56,86 @@
     -webkit-animation: wejscie 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards; animation: wejscie 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   @-webkit-keyframes wejscie { to { opacity: 1; -webkit-transform: none; } }
   @keyframes wejscie { to { opacity: 1; transform: none; } }
+  #place, #now, #meta, #cDays, #sig, #status, #clock, #date { -webkit-transition: opacity 2s ease, color 2s ease; transition: opacity 2s ease, color 2s ease; }
 
-  .label { display: flex; align-items: center; font-size: 0.78vw; font-weight: 500; letter-spacing: 0.1em;
-    text-transform: uppercase; color: var(--muted); }
-  .label svg { width: 1vw; height: 1vw; margin-right: 0.5vw; }
-  .tag { display: inline-block; border-radius: 9999px; padding: 0.4vh 0.75vw; font-size: 0.75vw; font-weight: 500;
-    letter-spacing: 0.06em; text-transform: uppercase; }
+  .label { display: flex; align-items: center; font-size: 1.2vw; font-weight: 500; color: var(--muted); }
+  .label svg { width: 1.2vw; height: 1.2vw; margin-right: 0.6vw; }
+  /* pastelowe podkladki (kafelek ikony, monogram stacji) i same kolory (ikony prognozy, kropka powietrza) */
   .y { background: var(--y-bg); color: var(--y-fg); }  .b { background: var(--b-bg); color: var(--b-fg); }
   .g { background: var(--g-bg); color: var(--g-fg); }  .r { background: var(--r-bg); color: var(--r-fg); }
   .n { background: var(--n-bg); color: var(--n-fg); }
+  .k-y { color: var(--y-fg); } .k-b { color: var(--b-fg); } .k-g { color: var(--g-fg); } .k-r { color: var(--r-fg); } .k-n { color: var(--ink); }
   .tile { border-radius: 10px; display: flex; align-items: center; justify-content: center; }
   .tile svg, .ico svg { width: 58%; height: 58%; display: block; }
   .ico svg { width: 100%; height: 100%; }
   .num { font-variant-numeric: tabular-nums; }
 
-  /* ===== lewa strona: zegar + teraz (bez karty, jak ekran blokady) ===== */
-  #hero { grid-column: 1 / 8; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 0.4vh 0.3vw 0.6vh; }
-  #place { font-family: var(--mono); font-size: 0.85vw; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  /* ===== lewa strona: zegar, a pod nim pogoda teraz, jednym zwartym blokiem ===== */
+  #hero { grid-column: 1 / 8; grid-row: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 0.3vw; }
+  #place { font-size: 1.25vw; font-weight: 500; color: var(--muted); }
   #clock { font-size: 11.5vw; font-weight: 250; line-height: 0.86; letter-spacing: -0.05em; color: var(--strong);
-    margin: 1.6vh 0 0 -0.4vw; font-variant-numeric: tabular-nums; }
+    margin: 1vh 0 0 -0.4vw; font-variant-numeric: tabular-nums; }
   #date { font-size: 1.9vw; letter-spacing: -0.015em; margin-top: 2.2vh; color: var(--muted); }
   #date b { font-weight: 500; color: var(--strong); }
 
-  #now { display: flex; align-items: center; }
-  #nowIco { width: 5.6vw; height: 5.6vw; margin-right: 1.3vw; flex-shrink: 0; }
-  #nowTemp { font-size: 6.4vw; font-weight: 250; line-height: 1; letter-spacing: -0.04em; color: var(--strong); margin-right: 1.4vw; }
-  #nowDesc { font-size: 1.7vw; font-weight: 500; color: var(--strong); letter-spacing: -0.01em; }
-  #nowHL { font-size: 1.2vw; color: var(--muted); margin-top: 0.5vh; }
-  #meta { display: flex; align-items: center; margin-top: 2.6vh; flex-wrap: wrap; }
-  .chip { display: flex; align-items: center; margin-right: 1.8vw; font-size: 1.02vw; color: var(--muted); }
-  .chip svg { width: 1.15vw; height: 1.15vw; margin-right: 0.45vw; color: var(--faint); }
-  .chip .m { font-family: var(--mono); font-size: 0.92em; color: var(--ink); margin-left: 0.35vw; }
+  #now { display: flex; align-items: center; margin-top: 6vh; }
+  #nowIco { width: 4.2vw; height: 4.2vw; margin-right: 1.2vw; flex-shrink: 0; }
+  #nowTemp { font-size: 3.6vw; font-weight: 300; line-height: 1; letter-spacing: -0.03em; color: var(--strong); margin-right: 1.3vw; }
+  #nowDesc { font-size: 1.55vw; font-weight: 500; color: var(--strong); letter-spacing: -0.01em; }
+  #nowHL { font-size: 1.25vw; color: var(--muted); margin-top: 0.4vh; }
+  #meta { display: flex; align-items: center; margin-top: 2vh; flex-wrap: wrap; }
+  .chip { display: flex; align-items: center; margin: 0.6vh 1.8vw 0.6vh 0; font-size: 1.2vw; color: var(--muted); }
+  .chip svg { width: 1.3vw; height: 1.3vw; margin-right: 0.5vw; color: var(--faint); }
+  .chip .m { color: var(--ink); margin-left: 0.4vw; font-variant-numeric: tabular-nums; }
+  .chip .dot { display: block; width: 0.7vw; height: 0.7vw; border-radius: 50%; background: currentColor; margin: 0 0.6vw 0 0.3vw; }
 
-  /* ===== prawa strona: prognoza jak w Pogodzie (pasek zakresu temperatur) ===== */
+  /* ===== prawa strona: prognoza jak w Pogodzie Apple (pasek zakresu w kolorach temperatur) ===== */
   #cDays { grid-column: 8 / 13; grid-row: 1; display: flex; flex-direction: column; }
-  #days { flex: 1; display: flex; flex-direction: column; margin-top: 1.2vh; }
+  #days { flex: 1; display: flex; flex-direction: column; margin-top: 1.4vh; }
   .row { flex: 1; display: flex; align-items: center; border-top: 1px solid var(--line); }
-  .row .name { width: 4.6vw; font-size: 1.2vw; font-weight: 500; color: var(--strong); }
-  .row .wx { width: 3.4vw; display: flex; flex-direction: column; align-items: center; }
-  .row .wx .ico { width: 1.9vw; height: 1.9vw; color: var(--ink); }
-  .row .wx .pp { font-family: var(--mono); font-size: 0.72vw; color: var(--b-fg); margin-top: 0.3vh; min-height: 0.9vw; }
-  .row .lo, .row .hi { width: 3vw; font-size: 1.2vw; text-align: right; }
+  .row .name { width: 5.2vw; font-size: 1.35vw; font-weight: 500; color: var(--strong); }
+  .row .wx { width: 3.8vw; display: flex; flex-direction: column; align-items: center; }
+  .row .wx .ico { width: 2vw; height: 2vw; }
+  .row .wx .pp { font-size: 1vw; font-weight: 500; color: var(--b-fg); margin-top: 0.3vh; min-height: 1.2vw; font-variant-numeric: tabular-nums; }
+  .row .lo, .row .hi { width: 3.2vw; font-size: 1.35vw; text-align: right; font-variant-numeric: tabular-nums; }
   .row .lo { color: var(--muted); }
   .row .hi { color: var(--strong); }
-  .row .bar { flex: 1; height: 0.55vh; margin: 0 1vw; border-radius: 9999px; background: var(--track); position: relative; }
+  .row .bar { flex: 1; height: 0.7vh; margin: 0 1vw; border-radius: 9999px; background: var(--track); position: relative; }
   .row .bar i { position: absolute; top: 0; bottom: 0; border-radius: 9999px; }
-  .row .bar .b { background: var(--b-fg); } .row .bar .g { background: var(--g-fg); }
-  .row .bar .y { background: var(--y-fg); } .row .bar .r { background: var(--r-fg); }
-  .row .bar em { position: absolute; top: 50%; width: 1.1vh; height: 1.1vh; margin: -0.55vh 0 0 -0.55vh; border-radius: 50%;
+  .row .bar em { position: absolute; top: 50%; width: 1.3vh; height: 1.3vh; margin: -0.65vh 0 0 -0.65vh; border-radius: 50%;
     background: var(--card); border: 2px solid var(--strong); box-sizing: border-box; }
 
-  /* ===== radio ===== */
-  #cRadio { grid-column: 1 / 13; grid-row: 2; display: flex; align-items: center; padding-top: 1.6vh; padding-bottom: 1.6vh; }
-  /* rzad stacji przesuwany w bok: #track jedzie transformem, krawedz z kolejnymi stacjami lekko wygaszona */
-  #radio { flex: 1; height: 100%; overflow: hidden; }
+  /* ===== radio: rzad stacji przesuwany w bok, fokus jak na Apple TV (kafelek unosi sie) ===== */
+  #cRadio { grid-column: 1 / 13; grid-row: 2; position: relative; height: 16vh; padding: 0 1.8vw;
+    -webkit-transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1), background-color 400ms ease, border-color 400ms ease, opacity 400ms ease;
+    transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1), background-color 400ms ease, border-color 400ms ease, opacity 400ms ease; }
+  #radio { height: 100%; overflow: hidden; -webkit-transition: opacity 300ms ease; transition: opacity 300ms ease; }
   #radio.fr { -webkit-mask-image: linear-gradient(to right, #000 95%, transparent); }
   #radio.fl { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%); }
   #radio.fl.fr { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
-  #track { position: relative; display: flex; height: 100%;
+  #track { position: relative; display: flex; height: 100%; box-sizing: border-box; padding: 1.8vh 0 1.8vh 0.8vw;
     -webkit-transition: -webkit-transform 450ms cubic-bezier(0.16, 1, 0.3, 1); transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1); }
-  .st { flex: 0 0 15.6vw; width: 15.6vw; margin-right: 0.9vw; padding: 0 1vw; display: flex; align-items: center; box-sizing: border-box;
-    border: 1px solid var(--line); border-radius: 10px; color: var(--ink); white-space: nowrap; overflow: hidden;
-    transition: background 200ms ease, border-color 200ms ease, color 200ms ease; cursor: pointer; }
+  .st { position: relative; flex: 0 0 16.4vw; width: 16.4vw; margin-right: 0.9vw; padding: 0 1vw; display: flex; align-items: center;
+    box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); white-space: nowrap; cursor: pointer;
+    -webkit-transition: -webkit-transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 250ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+    transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 250ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease; }
   .st:last-child { margin-right: 0; }
-  .st .logo { width: 3.3vw; height: 3.3vw; margin-right: 1vw; border-radius: 8px; background: #1C1C1B; flex-shrink: 0; overflow: hidden; }
-  .st .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .st .logo .ini { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center;
-    font-family: var(--mono); font-size: 0.95vw; font-weight: 500; color: #E8E6E1; }
-  .st .nm { font-size: 1.15vw; font-weight: 500; letter-spacing: -0.01em; }
-  .st .s { display: block; font-size: 0.78vw; color: var(--muted); margin-top: 0.4vh; }
-  .st .s:empty { display: none; }
-  .st.focus { border-color: var(--strong); box-shadow: inset 0 0 0 1px var(--strong); }
+  .st.focus { z-index: 1; background: var(--lift); border-color: transparent; color: var(--strong);
+    -webkit-transform: scale(1.06); transform: scale(1.06); box-shadow: 0 0.6vh 1.6vh var(--shadow); }
   .st.on { background: var(--strong); border-color: var(--strong); color: var(--bg); }
   .st.on .s { color: var(--faint); }
+  /* logo: wszystkie w takich samych kwadratach; tlo kafelka = kolor rogu logo (ustawiane w skrypcie) */
+  .logo { width: 3.4vw; height: 3.4vw; margin-right: 1vw; border-radius: 0.7vw; background: #1C1C1B; flex-shrink: 0; overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+  .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .logo .ini { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center;
+    font-size: 1.15vw; font-weight: 600; letter-spacing: 0.02em; }
+  .st .txt { min-width: 0; }
+  .st .nm { display: block; font-size: 1.3vw; font-weight: 500; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; }
+  .st .s { display: block; font-size: 1vw; color: var(--muted); margin-top: 0.4vh; }
+  .st .s:empty { display: none; }
   /* wskaznik odtwarzania (trzy slupki) */
-  .eq { display: inline-block; height: 0.9vw; vertical-align: -0.1vw; margin-right: 0.4vw; }
+  .eq { display: inline-block; height: 0.9vw; vertical-align: -0.1vw; margin-right: 0.5vw; }
   .eq i { display: inline-block; width: 0.18vw; height: 100%; margin-right: 0.12vw; background: currentColor;
     -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%;
     -webkit-animation: eq 900ms ease-in-out infinite alternate; animation: eq 900ms ease-in-out infinite alternate; }
@@ -129,36 +144,45 @@
   @-webkit-keyframes eq { from { -webkit-transform: scaleY(0.25); } to { -webkit-transform: scaleY(1); } }
   @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 
-  #toast { position: absolute; bottom: 1.4vh; left: 50%; display: flex; align-items: center; padding: 0.9vh 1.1vw;
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 0.95vw; color: var(--strong);
+  /* spoczynek: po chwili bez pilota rzad stacji sie chowa, zostaje tylko "teraz gra" (albo nic, gdy radio milczy) */
+  #mini { position: absolute; left: 0.3vw; top: 0; bottom: 0; display: flex; align-items: center; font-size: 1.3vw; color: var(--muted);
+    white-space: nowrap; opacity: 0; pointer-events: none; -webkit-transition: opacity 400ms ease; transition: opacity 400ms ease; }
+  #mini .logo { width: 2.4vw; height: 2.4vw; border-radius: 0.5vw; margin-right: 0.9vw; }
+  #mini b { font-weight: 500; color: var(--strong); margin-right: 0.7vw; }
+  body.idle #cRadio { height: 6vh; background-color: transparent; border-color: transparent; }
+  body.idle #radio { opacity: 0; }
+  body.idle #mini { opacity: 1; }
+  body.idle.cisza #cRadio { height: 0; opacity: 0; }
+
+  #toast { position: absolute; bottom: 1.4vh; left: 50%; display: flex; align-items: center; padding: 1vh 1.3vw;
+    background: var(--lift); border: 1px solid var(--line); border-radius: 12px; font-size: 1.2vw; color: var(--strong);
+    box-shadow: 0 0.6vh 1.6vh var(--shadow);
     opacity: 0; -webkit-transform: translate(-50%, 8px); transform: translate(-50%, 8px); transition: opacity 250ms ease, transform 250ms ease; }
   #toast.show { opacity: 1; -webkit-transform: translate(-50%, 0); transform: translate(-50%, 0); }
-  #toast svg { width: 1.2vw; height: 1.2vw; margin-right: 0.6vw; color: var(--muted); }
-  #toast .k { font-family: var(--mono); font-size: 0.8vw; color: var(--muted); margin-left: 0.9vw; }
-  #sig { position: absolute; right: 4.2vw; bottom: 2.6vh; display: flex; align-items: center; font-family: var(--mono);
-    font-size: 0.72vw; letter-spacing: 0.12em; color: var(--faint); }
-  #sig svg { width: 0.85vw; height: 0.85vw; margin-right: 0.45vw; color: var(--r-fg); }
-  #status { position: absolute; left: 4.2vw; bottom: 2.6vh; font-family: var(--mono); font-size: 0.72vw;
-    letter-spacing: 0.04em; color: var(--faint); }
+  #toast svg { width: 1.4vw; height: 1.4vw; margin-right: 0.7vw; color: var(--muted); }
+  #toast .k { font-size: 1vw; color: var(--muted); margin-left: 1vw; }
+  #sig { position: absolute; right: 4.2vw; bottom: 2.6vh; display: flex; align-items: center;
+    font-size: 0.85vw; font-weight: 500; letter-spacing: 0.08em; color: var(--faint); }
+  #sig svg { width: 0.9vw; height: 0.9vw; margin-right: 0.45vw; color: var(--r-fg); }
+  /* zrodla danych widac tylko przy obsludze; blad zawsze */
+  #status { position: absolute; left: 4.2vw; bottom: 2.6vh; font-size: 0.95vw; color: var(--faint); }
+  body.idle #status { opacity: 0; }
+  #status.err, body.idle #status.err { opacity: 1; color: var(--r-fg); }
 </style>
 </head>
 <body>
 <div id="glow"></div>
 <div id="wrap">
   <section id="hero" class="rise" style="animation-delay:0ms">
-    <div>
-      <div id="place"></div>
-      <div id="clock">--:--</div>
-      <div id="date"></div>
+    <div id="place"></div>
+    <div id="clock">--:--</div>
+    <div id="date"></div>
+    <div id="now">
+      <div class="tile n" id="nowIco"></div>
+      <div id="nowTemp" class="num">--°</div>
+      <div><div id="nowDesc"></div><div id="nowHL"></div></div>
     </div>
-    <div>
-      <div id="now">
-        <div class="tile n" id="nowIco"></div>
-        <div id="nowTemp" class="num">--°</div>
-        <div><div id="nowDesc"></div><div id="nowHL"></div></div>
-      </div>
-      <div id="meta"></div>
-    </div>
+    <div id="meta"></div>
   </section>
   <section class="card rise" id="cDays" style="animation-delay:100ms">
     <div class="label" id="lblDays"></div>
@@ -166,6 +190,7 @@
   </section>
   <section class="card rise" id="cRadio" style="animation-delay:200ms">
     <div id="radio"><div id="track"></div></div>
+    <div id="mini"></div>
   </section>
 </div>
 <div id="sig"></div>
@@ -177,6 +202,7 @@ var CFG = window.EKRAN || {};
 var LAT = CFG.lat != null ? CFG.lat : 52.23, LON = CFG.lon != null ? CFG.lon : 21.01;
 var ODSWIEZ_MIN = CFG.refreshMinutes || 60;     // pogoda i powietrze
 var NOC_OD = CFG.nightFrom != null ? CFG.nightFrom : 22, NOC_DO = CFG.nightTo != null ? CFG.nightTo : 6;
+var SPOCZYNEK_S = 10;                            // po tylu sekundach bez pilota chowa sie rzad stacji
 // motyw: 'auto' (ciemny w godzinach nocnych), 'light', 'dark'; strzalka gora/dol na pilocie przelacza, TV zapamietuje
 var MOTYWY = ['auto', 'light', 'dark'];
 var MOTYW_NAZWA = { auto: 'automatyczny', light: 'jasny', dark: 'ciemny' };
@@ -197,7 +223,20 @@ function $(id) { return document.getElementById(id); }
 function hhmm(iso) { var m = /T(\d\d:\d\d)/.exec(String(iso)); return m ? m[1] : '--:--'; }
 function t(v) { return Math.round(v) + '°'; }
 
-// ----- zegar + tryb nocny -----
+// ----- stan ekranu -> klasy na <body>: motyw, noc, spoczynek, cisza (radio nie gra) -----
+var ciemny = false, noc = false, bezczynny = false;
+var wyglad = null, fade = false, fadeTimer = null, gotowe = false;
+function klasy() {
+  var w = (ciemny ? 'dark' : '') + (noc && bezczynny && motyw === 'auto' ? ' night' : '');
+  if (gotowe && wyglad !== null && w !== wyglad) {               // zmiana wygladu: plynne przejscie kolorow
+    fade = true; clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(function () { fade = false; klasy(); }, 2200);
+  }
+  wyglad = w;
+  document.body.className = w + (bezczynny ? ' idle' : '') + (grajaca < 0 ? ' cisza' : '') + (fade ? ' fade' : '');
+}
+
+// ----- zegar + motyw -----
 var dzien = -1;
 function tick() {
   var d = new Date(), h = d.getHours();
@@ -205,8 +244,22 @@ function tick() {
   if (d.getDate() !== dzien) { if (dzien !== -1) loadAll(); dzien = d.getDate(); }
   $('clock').textContent = h + ':' + pad(d.getMinutes());
   $('date').innerHTML = '<b>' + DNI[d.getDay()] + '</b>, ' + d.getDate() + ' ' + MIES[d.getMonth()];
-  var noc = NOC_OD <= NOC_DO ? (h >= NOC_OD && h < NOC_DO) : (h >= NOC_OD || h < NOC_DO);
-  document.body.className = (motyw === 'dark' || (motyw === 'auto' && noc)) ? 'dark' : '';
+  noc = NOC_OD <= NOC_DO ? (h >= NOC_OD && h < NOC_DO) : (h >= NOC_OD || h < NOC_DO);
+  var byl = ciemny;
+  ciemny = motyw === 'dark' || (motyw === 'auto' && noc);
+  klasy();
+  if (ciemny !== byl && ostatnie) render(ostatnie);   // kolory paskow prognozy zaleza od motywu
+}
+
+// ----- spoczynek: bez pilota przez SPOCZYNEK_S sekund -----
+var spoczynekTimer = null;
+function budz() {                                    // zwraca true, gdy ekran spal (wtedy klawisz tylko budzi)
+  var spal = bezczynny;
+  bezczynny = false; klasy();
+  clearTimeout(spoczynekTimer);
+  spoczynekTimer = setTimeout(function () { bezczynny = true; klasy(); }, SPOCZYNEK_S * 1000);
+  if (spal) przewin();
+  return spal;
 }
 
 // ----- ikony: Phosphor Icons, waga Bold (MIT, phosphoricons.com) -----
@@ -267,8 +320,6 @@ function aqi(v) {
   if (v < 100) return ['bardzo zła', 'r'];
   return ['skrajnie zła', 'r'];
 }
-// kolor paska temperatur: zimno -> cieplo
-function tonTemp(v) { return v <= 0 ? 'b' : v <= 12 ? 'g' : v <= 24 ? 'y' : 'r'; }
 
 // ----- pobieranie -----
 function get(url, ok, nazwa, awaryjnie) {
@@ -287,6 +338,7 @@ function get(url, ok, nazwa, awaryjnie) {
 var retry = null;
 function fail(nazwa, msg) {
   $('status').textContent = nazwa + ': ' + msg + ' — ponawiam za 2 min';
+  $('status').className = 'err';
   if (!retry) retry = setTimeout(function () { retry = null; loadAll(); }, 120000);
 }
 
@@ -334,11 +386,24 @@ function giosPm(gotowe) {
 }
 
 // ----- rysowanie -----
-var powietrze = '';
+// skala kolorow temperatur jak w Pogodzie Apple (zimno niebiesko, cieplo zolto-czerwono), osobno dla motywow
+var SKALA_T = {
+  jasny:  [[-15, 61, 90, 143], [0, 61, 127, 166], [8, 78, 138, 106], [16, 176, 138, 46], [25, 192, 96, 47], [32, 164, 71, 63]],
+  ciemny: [[-15, 127, 151, 201], [0, 135, 174, 203], [8, 143, 184, 148], [16, 212, 169, 86], [25, 222, 145, 101], [32, 215, 142, 134]]
+};
+function kolorTemp(v) {
+  var s = SKALA_T[ciemny ? 'ciemny' : 'jasny'], i = 1;
+  while (i < s.length - 1 && v > s[i][0]) i++;
+  var a = s[i - 1], b = s[i], f = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))), c = [];
+  for (var k = 1; k < 4; k++) c.push(Math.round(a[k] + (b[k] - a[k]) * f));
+  return 'rgb(' + c.join(',') + ')';
+}
+var powietrze = '', ostatnie = null;
 function chip(ikona, tekst, wartosc) {
   return '<span class="chip">' + icon(ikona) + tekst + '<span class="m">' + wartosc + '</span></span>';
 }
 function render(d) {
+  ostatnie = d;
   var c = d.current, dl = d.daily;
   var w = wmo(c.weather_code, c.is_day);
   $('nowIco').className = 'tile ' + (TON[w[1]] || 'n');
@@ -351,7 +416,7 @@ function render(d) {
     chip('wind', 'Wiatr', Math.round(c.wind_speed_10m) + ' km/h') +
     chip('sun-horizon', 'Słońce', hhmm(dl.sunrise[0]) + '–' + hhmm(dl.sunset[0])) + powietrze;
 
-  // zakres temperatur calego okresu -> skala paskow (jak w Pogodzie Apple)
+  // zakres temperatur calego okresu -> skala paskow; pasek w kolorach swoich temperatur
   var lo = Infinity, hi = -Infinity, i;
   for (i = 0; i < dl.time.length; i++) { lo = Math.min(lo, dl.temperature_2m_min[i]); hi = Math.max(hi, dl.temperature_2m_max[i]); }
   var span = Math.max(1, hi - lo);
@@ -361,20 +426,23 @@ function render(d) {
     var dt = new Date(+p[0], +p[1] - 1, +p[2]);
     var mn = dl.temperature_2m_min[i], mx = dl.temperature_2m_max[i];
     var pr = dl.precipitation_probability_max[i];
+    var ik = wmo(dl.weather_code[i], 1)[1];
     var left = (mn - lo) / span * 100, width = Math.max(4, (mx - mn) / span * 100);
+    var tlo = 'linear-gradient(to right,' + kolorTemp(mn) + ',' + kolorTemp((mn + mx) / 2) + ',' + kolorTemp(mx) + ')';
     var kropka = i === 0 ? '<em style="left:' + Math.max(0, Math.min(100, (c.temperature_2m - lo) / span * 100)) + '%"></em>' : '';
     html += '<div class="row">' +
       '<div class="name">' + (i === 0 ? 'Dziś' : i === 1 ? 'Jutro' : DNI_KR[dt.getDay()] + ' ' + dt.getDate()) + '</div>' +
-      '<div class="wx"><div class="ico">' + icon(wmo(dl.weather_code[i], 1)[1]) + '</div>' +
+      '<div class="wx"><div class="ico k-' + (TON[ik] || 'n') + '">' + icon(ik) + '</div>' +
         '<div class="pp">' + (pr != null && pr >= 20 ? pr + '%' : '') + '</div></div>' +
-      '<div class="lo num">' + t(mn) + '</div>' +
-      '<div class="bar"><i class="' + tonTemp((mn + mx) / 2) + '" style="left:' + left + '%;width:' + width + '%"></i>' + kropka + '</div>' +
-      '<div class="hi num">' + t(mx) + '</div>' +
+      '<div class="lo">' + t(mn) + '</div>' +
+      '<div class="bar"><i style="left:' + left + '%;width:' + width + '%;background:' + tlo + '"></i>' + kropka + '</div>' +
+      '<div class="hi">' + t(mx) + '</div>' +
       '</div>';
   }
   $('days').innerHTML = html;
   var n = new Date();
   $('status').textContent = 'Aktualizacja ' + n.getHours() + ':' + pad(n.getMinutes()) + ' · dane: Open-Meteo' + (CFG.giosStation ? ', GIOŚ' : '');
+  $('status').className = '';
 }
 
 function renderAir(d) {
@@ -383,8 +451,8 @@ function renderAir(d) {
 }
 // nazwa i zrodlo pochodza z tego pliku, pm to liczba - do innerHTML nie trafia tekst z sieci; nazwa null = bez plakietki
 function setAir(nazwa, ton, pm, zrodlo) {
-  powietrze = nazwa ? '<span class="tag ' + ton + '">Powietrze: ' + nazwa +
-    (typeof pm === 'number' ? ' · PM2.5 ' + Math.round(pm) : '') + ' · ' + zrodlo + '</span>' : '';
+  powietrze = nazwa ? '<span class="tag chip"><i class="dot k-' + ton + '"></i>Powietrze<span class="m">' + nazwa +
+    (typeof pm === 'number' ? ' · PM2.5 ' + Math.round(pm) : '') + ' · ' + zrodlo + '</span></span>' : '';
   var stary = $('meta').getElementsByClassName('tag')[0];
   if (stary) stary.parentNode.removeChild(stary);
   if (powietrze) $('meta').insertAdjacentHTML('beforeend', powietrze);
@@ -421,25 +489,63 @@ function inicjaly(n) {
   for (var i = 0; i < w.length && r.length < 3; i++) r += w[i].charAt(0).toUpperCase();
   return r;
 }
+// kafelek logo; bez logo monogram w pastelowym kolorze wybranym z nazwy (staly dla stacji)
+var TLA = {};                                       // adres logo -> kolor tla kafelka (rog obrazka)
+function logo(i) {
+  var s = STACJE[i];
+  if (s[2]) return '<div class="logo"' + (TLA[s[2]] ? ' style="background:' + TLA[s[2]] + '"' : '') + '><img src="' + s[2] + '" alt=""></div>';
+  for (var h = 0, k = 0; k < s[0].length; k++) h += s[0].charCodeAt(k);
+  return '<div class="logo ' + ['b', 'g', 'y', 'r'][h % 4] + '"><span class="ini">' + inicjaly(s[0]) + '</span></div>';
+}
+// tlo kafelka = kolor rogu logo, wtedy logo wypelnia kafelek jak okladka; przezroczysty rog zostawia ciemne tlo
+function kolorRogu(img) {
+  try {
+    var c = document.createElement('canvas'); c.width = c.height = 16;
+    var x = c.getContext('2d'); x.drawImage(img, 0, 0, 16, 16);
+    var p = x.getImageData(0, 0, 1, 1).data;
+    return p[3] > 200 ? 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')' : '';
+  } catch (e) { return ''; }
+}
+function tlaLogo() {
+  if (!document.querySelectorAll) return;
+  var imgs = document.querySelectorAll('#cRadio img');
+  for (var i = 0; i < imgs.length; i++) (function (img) {
+    var src = img.getAttribute('src');
+    var probka = function () {
+      if (src in TLA) return;
+      TLA[src] = kolorRogu(img);
+      if (!TLA[src]) return;
+      var all = document.querySelectorAll('#cRadio img');
+      for (var j = 0; j < all.length; j++) if (all[j].getAttribute('src') === src) all[j].parentNode.style.background = TLA[src];
+    };
+    if (src in TLA) return;
+    if (img.complete && img.naturalWidth) probka(); else img.addEventListener('load', probka);
+  })(imgs[i]);
+}
 function radioRender(stan) {
   var html = '';
   for (var i = 0; i < STACJE.length; i++) {
     var cls = 'st' + (i === fokus ? ' focus' : '') + (i === grajaca ? ' on' : '');
     var opis = i !== grajaca ? '' : stan === 'gra' ? '<span class="eq"><i></i><i></i><i></i></span>Na żywo' : (stan || '');
-    html += '<div class="' + cls + '" data-i="' + i + '">' +
-      '<div class="logo">' + (STACJE[i][2] ? '<img src="' + STACJE[i][2] + '" alt="">'
-        : '<span class="ini">' + inicjaly(STACJE[i][0]) + '</span>') + '</div>' +
-      '<div><span class="nm">' + STACJE[i][0] + '</span><span class="s">' + opis + '</span></div></div>';
+    html += '<div class="' + cls + '" data-i="' + i + '">' + logo(i) +
+      '<div class="txt"><span class="nm">' + STACJE[i][0] + '</span><span class="s">' + opis + '</span></div></div>';
   }
   $('track').innerHTML = html;
+  // w spoczynku: tylko grajaca stacja
+  $('mini').innerHTML = grajaca < 0 ? '' : logo(grajaca) + (stan === 'gra' ? '<span class="eq"><i></i><i></i><i></i></span>' : '') +
+    '<b>' + STACJE[grajaca][0] + '</b>' + (stan === 'gra' ? 'Na żywo' : (stan || ''));
+  tlaLogo();
   przewin();
+  klasy();
 }
 // przesuwa rzad tak, zeby stacja z fokusem byla cala widoczna i poza wygaszonymi krawedziami (5% z kazdej strony)
 var przesuniecie = 0;
 function przewin() {
   var tor = $('track'), okno = $('radio').offsetWidth, el = tor.children && tor.children[fokus];
   if (!el || !okno) return;
-  var maks = Math.max(0, tor.scrollWidth - okno), m = okno * 0.06, l = el.offsetLeft - m, p = el.offsetLeft + el.offsetWidth + m;
+  var pierwszy = tor.children[0], ost = tor.children[tor.children.length - 1];
+  var maks = Math.max(0, ost.offsetLeft + ost.offsetWidth + pierwszy.offsetLeft - okno);   // z odstepem jak na poczatku
+  var m = okno * 0.06, l = el.offsetLeft - m, p = el.offsetLeft + el.offsetWidth + m;
   if (l < przesuniecie) przesuniecie = l; else if (p > przesuniecie + okno) przesuniecie = p - okno;
   przesuniecie = Math.max(0, Math.min(maks, przesuniecie));
   tor.style.webkitTransform = tor.style.transform = 'translateX(' + (-przesuniecie) + 'px)';
@@ -468,13 +574,17 @@ audio.addEventListener('error', function () { if (grajaca >= 0) stan('Błąd str
 audio.addEventListener('ended', function () { if (grajaca >= 0) stan('Przerwane — naciśnij OK'); });
 
 $('radio').addEventListener('click', function (e) {
+  budz();
   var el = e.target; while (el && !el.getAttribute('data-i')) el = el.parentNode === document ? null : el.parentNode;
   if (el) graj(+el.getAttribute('data-i'));
 });
+document.addEventListener('mousemove', function () { budz(); });
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode;
   if (k === 10009 && typeof tizen !== 'undefined') {   // Wstecz: wyjdz z aplikacji
     try { tizen.application.getCurrentApplication().exit(); } catch (err) {} return; }
+  var spal = budz();
+  if (spal && (k === 37 || k === 39 || k === 13)) { e.preventDefault(); return; }   // pierwsze nacisniecie tylko pokazuje stacje
   if (k === 38 || k === 40) { zmienMotyw(k === 38 ? -1 : 1); e.preventDefault(); return; }   // gora/dol: motyw
   if (!STACJE.length) return;
   if (k === 37) { fokus = (fokus + STACJE.length - 1) % STACJE.length; radioRender(radioStan); e.preventDefault(); }
@@ -498,9 +608,16 @@ $('place').textContent = CFG.place || '';
 if (CFG.signature) $('sig').innerHTML = icon('heart-fill') + CFG.signature;
 $('lblDays').innerHTML = icon('calendar-blank') + 'Prognoza';
 if (!STACJE.length) { $('cRadio').style.display = 'none'; $('wrap').style.gridTemplateRows = '1fr'; }
-tick(); setInterval(tick, 1000);
+tick(); gotowe = true; setInterval(tick, 1000);
+budz();
 loadAll(); setInterval(loadAll, ODSWIEZ_MIN * 60000);
 setInterval(drift, 120000);
+// po animacji wejscia zdejmij .rise, bo jej "forwards" blokowaloby wygaszanie kart w nocy
+setTimeout(function () {
+  if (!document.querySelectorAll) return;
+  var r = document.querySelectorAll('.rise');
+  for (var i = 0; i < r.length; i++) r[i].className = r[i].className.replace(/\s*\brise\b/, '');
+}, 1500);
 </script>
 </body>
 </html>

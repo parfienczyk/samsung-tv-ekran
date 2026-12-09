@@ -16,13 +16,17 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 ## Features
 
 - Big clock and date.
-- Current weather, sunrise and sunset, and a 6-day forecast with temperature range bars ([Open-Meteo](https://open-meteo.com), no API key).
+- Current weather, sunrise and sunset, and a 6-day forecast with temperature range bars coloured by temperature
+  ([Open-Meteo](https://open-meteo.com), no API key).
 - Air quality. In Poland: the official index and measured PM2.5 from the nearest [GIOŚ](https://powietrze.gios.gov.pl)
   station (set `giosStation`). Elsewhere, or when GIOŚ does not answer: European AQI from the CAMS model (Open-Meteo).
-  The tag shows which source it used.
-- Internet radio row with logos or initials and a live playing indicator. Use ←/→ to pick a station, OK or Play/Pause to start and stop.
+  The label shows which source it used.
+- Internet radio row with logos or initials and a live playing indicator. It scrolls sideways for any number of stations.
+  Use ←/→ to pick a station, OK or Play/Pause to start and stop, 1–9 to play a station directly.
 - Light and dark theme: automatic (dark during configurable night hours), always light or always dark.
   Up/Down on the remote cycles it, and the TV remembers the choice.
+- Idle mode: 10 seconds after the last key the station row hides, leaving only what is playing. The first key brings it back.
+- Night: with the automatic theme, idle at night shows only a dim red clock (like iPhone StandBy).
 - Subtle pixel shift every 2 minutes.
 - Blocks the TV's own screensaver while the app is open.
 - Written for the old Tizen 5 browser engine: ES5, no flex `gap`, no build step.
@@ -46,7 +50,7 @@ To find your nearest GIOŚ station id (put your own `lat`/`lon` in the command):
 curl -s 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=500' | python3 -c "import json,sys,math; lat,lon=52.23,21.01; s=json.load(sys.stdin)['Lista stacji pomiarowych']; [print(x['Identyfikator stacji'], x['Nazwa stacji']) for x in sorted(s,key=lambda x:math.hypot(float(x['WGS84 φ N'])-lat,(float(x['WGS84 λ E'])-lon)*0.6))[:3]]"
 ```
 
-To preview, open `app/index.html` in a desktop browser. A desktop browser blocks the GIOŚ API (CORS), so the
+To preview, open `app/index.html` in a desktop browser (add `?motyw=light` or `?motyw=dark` to force a theme). A desktop browser blocks the GIOŚ API (CORS), so the
 preview always shows the model data.
 
 ## Install on the TV
