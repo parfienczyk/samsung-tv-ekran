@@ -100,22 +100,23 @@
   .row .bar em { position: absolute; top: 50%; width: 1.3vh; height: 1.3vh; margin: -0.65vh 0 0 -0.65vh; border-radius: 50%;
     background: var(--card); border: 2px solid var(--strong); box-sizing: border-box; }
 
-  #cRadio { grid-column: 1 / 13; grid-row: 2; position: relative; height: 16vh; padding: 0 1.8vw;
-    -webkit-transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1), background-color 400ms ease, border-color 400ms ease, opacity 400ms ease;
-    transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1), background-color 400ms ease, border-color 400ms ease, opacity 400ms ease; }
+  /* no frame: the row reaches 1vw past the content edges, so a focused card has room to grow */
+  #cRadio { grid-column: 1 / 13; grid-row: 2; position: relative; height: 18vh; margin: 0 -1vw;
+    -webkit-transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1), opacity 400ms ease;
+    transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1), opacity 400ms ease; }
   #radio { height: 100%; overflow: hidden; -webkit-transition: opacity 300ms ease; transition: opacity 300ms ease; }
   #radio.fr { -webkit-mask-image: linear-gradient(to right, #000 95%, transparent); }
   #radio.fl { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%); }
   #radio.fl.fr { -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent); }
-  #track { position: relative; display: flex; height: 100%; box-sizing: border-box; padding: 1.8vh 0 1.8vh 0.8vw;
+  #track { position: relative; display: flex; height: 100%; box-sizing: border-box; padding: 2.4vh 1vw;
     -webkit-transition: -webkit-transform 450ms cubic-bezier(0.16, 1, 0.3, 1); transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1); }
-  .st { position: relative; flex: 0 0 16.4vw; width: 16.4vw; margin-right: 0.9vw; padding: 0 1vw; display: flex; align-items: center;
-    box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); white-space: nowrap; cursor: pointer;
+  .st { position: relative; flex: 0 0 16.4vw; width: 16.4vw; margin-right: 1.4vw; padding: 0 1vw; display: flex; align-items: center;
+    box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); white-space: nowrap; cursor: pointer;
     -webkit-transition: -webkit-transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 250ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
     transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 250ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease; }
   .st:last-child { margin-right: 0; }
   .st.focus { z-index: 1; background: var(--lift); border-color: transparent; color: var(--strong);
-    -webkit-transform: scale(1.06); transform: scale(1.06); box-shadow: 0 0.6vh 1.6vh var(--shadow); }
+    -webkit-transform: scale(1.08); transform: scale(1.08); box-shadow: 0 0.8vh 1.6vh var(--shadow); }
   .st.on { background: var(--strong); border-color: var(--strong); color: var(--bg); }
   .st.on .s { color: var(--faint); }
   /* tile background = the logo's corner colour, set by the script */
@@ -139,11 +140,11 @@
   @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 
   /* idle: the station row hides, only what is playing stays (or nothing when silent) */
-  #mini { position: absolute; left: 0.3vw; top: 0; bottom: 0; display: flex; align-items: center; font-size: 1.3vw; color: var(--muted);
+  #mini { position: absolute; left: 1.3vw; top: 0; bottom: 0; display: flex; align-items: center; font-size: 1.3vw; color: var(--muted);
     white-space: nowrap; opacity: 0; pointer-events: none; -webkit-transition: opacity 400ms ease; transition: opacity 400ms ease; }
   #mini .logo { width: 2.4vw; height: 2.4vw; border-radius: 0.5vw; margin-right: 0.9vw; }
   #mini b { font-weight: 500; color: var(--strong); margin-right: 0.7vw; }
-  body.idle #cRadio { height: 6vh; background-color: transparent; border-color: transparent; }
+  body.idle #cRadio { height: 6vh; }
   body.idle #radio { opacity: 0; }
   body.idle #mini { opacity: 1; }
   body.idle.silent #cRadio { height: 0; opacity: 0; }
@@ -182,7 +183,7 @@
     <div class="label" id="lblDays"></div>
     <div id="days"></div>
   </section>
-  <section class="card rise" id="cRadio" style="animation-delay:200ms">
+  <section class="rise" id="cRadio" style="animation-delay:200ms">
     <div id="radio"><div id="track"></div></div>
     <div id="mini"></div>
   </section>
