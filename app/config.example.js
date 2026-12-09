@@ -12,6 +12,10 @@ window.EKRAN = {
   stations: [
     ['RMF FM',    'https://rs101-krk.rmfstream.pl/rmf_fm'],
     ['Radio ZET', 'https://zt01.cdn.eurozet.pl/zet-net.mp3'],
-    ['Chillizet', 'https://ch.cdn.eurozet.pl/chi-net.mp3']
+    ['Chillizet', 'https://ch.cdn.eurozet.pl/chi-net.mp3'],
+    ['Radio 357', 'https://stream.radio357.pl/'],
+    ['Nowy Świat', 'https://stream.nowyswiat.online/mp3'],
+    ['TOK FM', 'https://radiostream.pl/tuba10-2.mp3'],
+    ['RMF Classic', 'https://rs203-krk.rmfstream.pl/rmf_classic']
   ]
 };
