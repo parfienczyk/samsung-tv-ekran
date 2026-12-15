@@ -78,6 +78,14 @@
   /* weather: editorial table, no box. Hairlines, small tracked capitals, light numerals.
      Columns: now (2.2 parts) | five days (1 part each) */
   #wx { margin-top: auto; }
+  /* IMGW warning: one quiet line above the weather, only while one is in force or coming */
+  #alert { display: none; align-items: center; margin-bottom: 3.2vh; font-size: 1.15vw; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  #alert.show { display: flex; }
+  #alert .lv { flex-shrink: 0; padding: 0.5vh 0.8vw; margin-right: 1.1vw; border-radius: 9999px;
+    font-size: 0.72vw; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  #alertName { flex-shrink: 0; font-weight: 500; color: var(--strong); margin-right: 0.9vw; }
+  #alertWhen { flex-shrink: 0; margin-right: 1.4vw; font-variant-numeric: tabular-nums; }
+  #alertTxt { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); }
   .hd { display: flex; border-bottom: 1px solid var(--line); padding-bottom: 1.3vh;
     font-size: 0.78vw; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
   .hd span:first-child { width: 30.6%; }
@@ -181,6 +189,7 @@
     </div>
   </header>
   <section class="rise" id="wx" style="animation-delay:100ms">
+    <div id="alert"><span class="lv" id="alertLv"></span><span id="alertName"></span><span id="alertWhen"></span><span id="alertTxt"></span></div>
     <div class="hd"><span id="place"></span><span>Następne dni</span></div>
     <div id="wxBody">
       <div id="cur">
@@ -245,6 +254,7 @@ function tick() {
   // new day: reload now, otherwise "Dziś" shows yesterday until the next refresh
   if (d.getDate() !== today) { if (today !== -1) loadAll(); today = d.getDate(); }
   $('clock').textContent = h + ':' + pad(d.getMinutes());
+  if (d.getSeconds() === 0 && warnings.length) showWarning();   // a warning that ran out goes away
   $('date').innerHTML = '<b>' + DAYS[d.getDay()] + '</b>, ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
   night = NIGHT_FROM <= NIGHT_TO ? (h >= NIGHT_FROM && h < NIGHT_TO) : (h >= NIGHT_FROM || h < NIGHT_TO);
   var wasDark = dark;
@@ -347,6 +357,43 @@ function loadAll() {
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&forecast_days=6', render, 'Pogoda');
   loadAir(q);
+  loadWarnings();
+}
+
+// IMGW weather warnings for one county (config imgwTeryt, its 4-digit TERYT code); Poland only.
+// Network text goes in with textContent only. When IMGW does not answer the line just goes away.
+var warnings = [];
+function loadWarnings() {
+  if (!CFG.imgwTeryt) return;
+  get('https://danepubliczne.imgw.pl/api/data/warningsmeteo', function (d) {
+    warnings = [];
+    for (var i = 0; i < d.length; i++) if (d[i].teryt && d[i].teryt.indexOf(String(CFG.imgwTeryt)) >= 0) warnings.push(d[i]);
+    showWarning();
+  }, 'Ostrzeżenia', function () { warnings = []; showWarning(); });
+}
+// "2026-12-16 02:00:00" (Polish time) -> Date
+function imgwDate(v) { var m = /(\d+)-(\d+)-(\d+) (\d+):(\d+)/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
+// "17:00", "jutra 2:00" or "18.12 2:00"
+function when(dt, now) {
+  var days = Math.round((new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  return (days === 0 ? '' : days === 1 ? 'jutra ' : pad(dt.getDate()) + '.' + pad(dt.getMonth() + 1) + ' ') + dt.getHours() + ':' + pad(dt.getMinutes());
+}
+// the highest level in force or coming shows; the rest only as "+n"
+function showWarning() {
+  var now = new Date(), best = null, from = null, to = null, n = 0;
+  for (var i = 0; i < warnings.length; i++) {
+    var w = warnings[i], f = imgwDate(w.obowiazuje_od), u = imgwDate(w.obowiazuje_do);
+    if (!u || u <= now) continue;
+    n++;
+    if (!best || +w.stopien > +best.stopien || (+w.stopien === +best.stopien && f < from)) { best = w; from = f; to = u; }
+  }
+  $('alert').className = best ? 'show' : '';
+  if (!best) return;
+  $('alertLv').className = 'lv ' + (+best.stopien >= 2 ? 'r' : 'y');
+  $('alertLv').textContent = 'Ostrzeżenie ' + (+best.stopien || 1) + '. stopnia';
+  $('alertName').textContent = best.nazwa_zdarzenia || 'Ostrzeżenie';
+  $('alertWhen').textContent = (from && from > now ? 'od ' + when(from, now) + ' ' : '') + 'do ' + when(to, now) + (n > 1 ? ' · +' + (n - 1) : '');
+  $('alertTxt').textContent = String(best.tresc || '').replace(/\s+/g, ' ');
 }
 
 // air: GIOŚ readings from the nearest station (config giosStation), the Open-Meteo CAMS model as fallback
@@ -438,7 +485,7 @@ function render(d) {
   }
   $('days').innerHTML = html;
   var n = new Date();
-  $('status').textContent = 'Aktualizacja ' + n.getHours() + ':' + pad(n.getMinutes()) + ' · dane: Open-Meteo' + (CFG.giosStation ? ', GIOŚ' : '');
+  $('status').textContent = 'Aktualizacja ' + n.getHours() + ':' + pad(n.getMinutes()) + ' · dane: Open-Meteo' + (CFG.giosStation ? ', GIOŚ' : '') + (CFG.imgwTeryt ? ', IMGW' : '');
   $('status').className = '';
 }
 

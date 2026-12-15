@@ -4,6 +4,7 @@ window.EKRAN = {
   // signature: 'ABC',            // optional footer text with a heart
   lat: 52.23, lon: 21.01,          // your location (2 decimals is enough, ~1 km)
   // giosStation: 400,            // Poland only: nearest GIOS station id for measured air quality (see README)
+  // imgwTeryt: '1465',           // Poland only: your county's TERYT code for IMGW weather warnings (1465 = Warszawa)
   refreshMinutes: 60,              // weather + air quality refresh
   theme: 'auto',                   // 'auto' (dark during night hours), 'light' or 'dark'; Up/Down on the remote cycles it
   nightFrom: 22, nightTo: 6,       // night hours for the 'auto' theme

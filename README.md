@@ -22,6 +22,9 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 - Air quality. In Poland: the official index and measured PM2.5 from the nearest [GIOŚ](https://powietrze.gios.gov.pl)
   station (set `giosStation`). Elsewhere, or when GIOŚ does not answer: European AQI from the CAMS model (Open-Meteo).
   The label shows which source it used.
+- Weather warnings in Poland from [IMGW](https://danepubliczne.imgw.pl) for your county (set `imgwTeryt`): one quiet line
+  above the weather with the level, the event, when it starts or ends and the forecaster's text. It shows only while a
+  warning is in force or coming.
 - Internet radio row of 5:3 tiles like tvOS app icons (logo or initials). The focused tile lifts and shows its name,
   the playing one shows a live indicator. It scrolls sideways for any number of stations.
   Use ←/→ to pick a station, OK or Play/Pause to start and stop, 1–9 to play a station directly.
@@ -51,6 +54,9 @@ To find your nearest GIOŚ station id (put your own `lat`/`lon` in the command):
 ```sh
 curl -s 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=500' | python3 -c "import json,sys,math; lat,lon=52.23,21.01; s=json.load(sys.stdin)['Lista stacji pomiarowych']; [print(x['Identyfikator stacji'], x['Nazwa stacji']) for x in sorted(s,key=lambda x:math.hypot(float(x['WGS84 φ N'])-lat,(float(x['WGS84 λ E'])-lon)*0.6))[:3]]"
 ```
+
+For IMGW warnings set `imgwTeryt` to your county's (powiat) 4-digit TERYT code: the first four digits of your
+gmina's code in [TERYT](https://eteryt.stat.gov.pl), for example `1465` for Warszawa or `2002` for powiat białostocki.
 
 To preview, open `app/index.html` in a desktop browser (add `?theme=light` or `?theme=dark` to force a theme). A desktop browser blocks the GIOŚ API (CORS), so the
 preview always shows the model data.

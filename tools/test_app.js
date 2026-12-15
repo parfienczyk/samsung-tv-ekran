@@ -1,4 +1,4 @@
-// Tests for the app script in app/index.html: air quality sources, remote keys and night hours.
+// Tests for the app script in app/index.html: air quality sources, IMGW warnings, remote keys and night hours.
 // Runs the inline <script> in a bare sandbox with fake DOM, network and audio. No dependencies.
 // Run: node --test tools/test_app.js
 'use strict';
@@ -130,4 +130,35 @@ test('night hours wrap past midnight: auto theme is dark at 23:00 and 05:00, lig
   assert.match(at(23).ctx.document.body.className, /\bdark\b/);
   assert.match(at(5).ctx.document.body.className, /\bdark\b/);
   assert.doesNotMatch(at(12).ctx.document.body.className, /\bdark\b/);
+});
+
+// IMGW warnings: the clock reads 2026-12-15 18:00
+const NOW = new Date(2026, 11, 15, 18, 0).getTime();
+const warn = (stopien, nazwa, od, doo, teryt) =>
+  ({ nazwa_zdarzenia: nazwa, stopien: String(stopien), obowiazuje_od: od, obowiazuje_do: doo, tresc: 'Gołoledź.\r\n', teryt });
+
+test('IMGW: the highest warning for the county shows, others count as +n', () => {
+  const app = start({ imgwTeryt: '2002' }, { forecast: FORECAST, warningsmeteo: [
+    warn(1, 'Opady marznące', '2026-12-15 17:00:00', '2026-12-16 02:00:00', ['2002', '2061']),
+    warn(2, 'Silny wiatr', '2026-12-16 06:00:00', '2026-12-16 20:00:00', ['2002']),
+    warn(3, 'Burze', '2026-12-15 12:00:00', '2026-12-15 20:00:00', ['1465']),        // another county
+    warn(3, 'Mróz', '2026-12-14 12:00:00', '2026-12-15 17:00:00', ['2002']),          // already over
+  ] }, NOW);
+  assert.strictEqual(app.el('alert').className, 'show');
+  assert.strictEqual(app.el('alertName').textContent, 'Silny wiatr');
+  assert.strictEqual(app.el('alertLv').textContent, 'Ostrzeżenie 2. stopnia');
+  assert.strictEqual(app.el('alertWhen').textContent, 'od jutra 6:00 do jutra 20:00 · +1');
+  assert.strictEqual(app.el('alertTxt').textContent, 'Gołoledź. ');
+});
+
+test('IMGW: nothing for the county, or IMGW down after a warning: no line', () => {
+  const app = start({ imgwTeryt: '2002' }, { forecast: FORECAST, warningsmeteo: [
+    warn(1, 'Opady marznące', '2026-12-15 17:00:00', '2026-12-15 22:00:00', ['2002']),
+  ] }, NOW);
+  assert.strictEqual(app.el('alertWhen').textContent, 'do 22:00');
+  app.ctx.routes = { forecast: FORECAST, warningsmeteo: null };
+  app.ctx.loadAll();
+  assert.strictEqual(app.el('alert').className, '');
+  const none = start({ imgwTeryt: '2002' }, { forecast: FORECAST, warningsmeteo: [] }, NOW);
+  assert.strictEqual(none.el('alert').className, '');
 });
