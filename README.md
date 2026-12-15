@@ -15,18 +15,20 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 
 ## Features
 
-- Big clock and date.
-- Current weather, sunrise and sunset, and a 6-day forecast with temperature range bars coloured by temperature
+- tvOS-style layout: a small clock and date in the top-left corner, the current weather in the top-right corner
+  (like the Apple Weather header).
+- Current weather, sunrise and sunset, and the next 5 days in an editorial table with temperature range bars coloured by temperature
   ([Open-Meteo](https://open-meteo.com), no API key).
 - Air quality. In Poland: the official index and measured PM2.5 from the nearest [GIOŚ](https://powietrze.gios.gov.pl)
   station (set `giosStation`). Elsewhere, or when GIOŚ does not answer: European AQI from the CAMS model (Open-Meteo).
   The label shows which source it used.
-- Internet radio row with logos or initials and a live playing indicator. It scrolls sideways for any number of stations.
+- Internet radio row of 5:3 tiles like tvOS app icons (logo or initials). The focused tile lifts and shows its name,
+  the playing one shows a live indicator. It scrolls sideways for any number of stations.
   Use ←/→ to pick a station, OK or Play/Pause to start and stop, 1–9 to play a station directly.
 - Light and dark theme: automatic (dark during configurable night hours), always light or always dark.
   Up/Down on the remote cycles it, and the TV remembers the choice.
-- Idle mode: 10 seconds after the last key the station row hides, leaving only what is playing. The first key brings it back.
-- Night: with the automatic theme, idle at night shows only a dim red clock (like iPhone StandBy).
+- Night: with the automatic theme, 10 seconds after the last key at night only a dim red clock stays, grown larger
+  (like iPhone StandBy), with a dim line for what is playing. The first key brings the screen back. By day the station row always stays.
 - Subtle pixel shift every 2 minutes.
 - Blocks the TV's own screensaver while the app is open.
 - Written for the old Tizen 5 browser engine: ES5, no flex `gap`, no build step.
