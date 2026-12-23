@@ -11,6 +11,8 @@ sign and install it **from an Apple Silicon Mac without Tizen Studio's IDE and w
 
 ![Ekran on a TV, example config (Warsaw)](docs/screenshot.png)
 
+![The evening theme](docs/screenshot-evening.png)
+
 Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-screen text is Polish.
 
 ## Features
