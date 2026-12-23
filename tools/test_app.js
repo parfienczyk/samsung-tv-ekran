@@ -100,8 +100,13 @@ test('GIOŚ: the PM2.5 number does not blink on refresh, and turns into a dash w
   Object.defineProperty(el, 'textContent', { get: () => shown[shown.length - 1], set: (v) => shown.push(v) });
   app.ctx.loadAll();
   assert.equal(shown.join(), '12');
-  for (const reading of [500, { 'Lista danych pomiarowych': [{ 'Wartość': null }] }]) {
-    app.ctx.routes = Object.assign({ forecast: FORECAST }, GIOS_OK, { 'data/getData/5': reading });
+  const NO_SENSOR = { 'station/sensors': { x: [{ 'Wskaźnik - kod': 'NO2', 'Identyfikator stanowiska': 6 }] } };
+  for (const broken of [{ 'data/getData/5': 500 }, { 'data/getData/5': { 'Lista danych pomiarowych': [{ 'Wartość': null }] } }, NO_SENSOR]) {
+    app.ctx.routes = Object.assign({ forecast: FORECAST }, GIOS_OK);
+    app.ctx.loadAll();
+    assert.equal(el.textContent, 12);                 // a good number first, so the dash is not left from the round before
+    app.ctx.giosPm25 = null;
+    app.ctx.routes = Object.assign({ forecast: FORECAST }, GIOS_OK, broken);
     app.ctx.loadAll();
     assert.strictEqual(el.textContent, '—');
     assert.strictEqual(app.el('eAirTxt').textContent, 'dobra');   // the index itself still shows
@@ -176,8 +181,11 @@ test('remote: Up goes to the theme button, OK there changes the theme, Down goes
   const UP = 38, DOWN = 40, OK = 13;
   app.press(UP);
   assert.strictEqual(app.ctx.theme, 'auto', 'Up alone must not change the theme');
-  for (const name of ['light', 'dark', 'evening', 'auto']) { app.press(OK); assert.strictEqual(app.ctx.theme, name); }
-  assert.strictEqual(app.ctx.playing, -1);
+  for (const name of ['light', 'dark', 'evening', 'auto']) {
+    app.press(OK);
+    assert.strictEqual(app.ctx.theme, name);
+    assert.strictEqual(app.ctx.playing, -1, 'OK on the button must not start the radio');
+  }
   app.press(DOWN);
   app.press(OK);
   assert.strictEqual(app.ctx.theme, 'auto');
@@ -193,6 +201,29 @@ test('evening air tile: measured PM2.5 and the index step, dashes when both sour
   app.ctx.loadAll();
   assert.strictEqual(app.el('ePm').textContent, '—');
   assert.doesNotMatch(app.el('eScale').innerHTML, /on/);
+});
+
+test('evening tiles: the forecast is filled in and the dial shows the time', () => {
+  const app = start({}, { forecast: FORECAST }, new Date(2026, 11, 9, 21, 30).getTime());
+  assert.match(app.el('eDays').innerHTML, />Jutro<.*>80%<.*>6°<.*>2°</);
+  const hands = {};
+  for (const id of ['hH', 'hM', 'hS']) app.el(id).setAttribute = (_, v) => { hands[id] = v; };
+  app.ctx.tick();
+  assert.deepStrictEqual(hands, { hH: 'rotate(285)', hM: 'rotate(180)', hS: 'rotate(0)' });
+  assert.strictEqual(app.el('eDate').textContent, 'ŚR 9');
+});
+
+test('remote: 10 seconds after the last key the focus goes back from the theme button to the stations', () => {
+  const app = start({ stations: [['Radio', 'https://example.invalid/stream']] }, { forecast: FORECAST }, new Date(2026, 11, 9, 12, 0).getTime());
+  let idle = null;
+  app.ctx.setTimeout = (fn, ms) => { if (ms === 10000) idle = fn; return 1; };
+  app.press(38);
+  assert.match(app.ctx.document.body.className, /\bbtn\b/);
+  idle();
+  assert.doesNotMatch(app.ctx.document.body.className, /\bbtn\b/);
+  app.press(13);
+  assert.strictEqual(app.ctx.theme, 'auto');
+  assert.strictEqual(app.ctx.playing, 0);
 });
 
 test('evening radio: initials until the red logo is ready, also when the logo file is missing', () => {
@@ -226,6 +257,9 @@ test('IMGW: the highest warning for the county shows, others count as +n', () =>
   assert.strictEqual(app.el('alertLv').textContent, 'Ostrzeżenie 2. stopnia');
   assert.strictEqual(app.el('alertWhen').textContent, 'od jutra 6:00 do jutra 20:00 · +1');
   assert.strictEqual(app.el('alertTxt').textContent, 'Gołoledź. ');
+  assert.strictEqual(app.el('eAlert').className, 'show');   // the evening tile shows the same warning
+  assert.strictEqual(app.el('eAlertName').textContent, 'Silny wiatr · 2.\u00a0stopień');
+  assert.strictEqual(app.el('eAlertWhen').textContent, app.el('alertWhen').textContent);
 });
 
 test('IMGW down: only IMGW is asked again after 2 minutes', () => {
@@ -253,6 +287,7 @@ test('IMGW: a known warning stays when IMGW is down, and goes away when it runs 
   app.ctx.warnings[0].obowiazuje_do = '2026-12-15 17:59:00';
   app.ctx.showWarning();
   assert.strictEqual(app.el('alert').className, '');
+  assert.strictEqual(app.el('eAlert').className, '');
   const none = start({ imgwTeryt: '2002' }, { forecast: FORECAST, warningsmeteo: [] }, NOW);
   assert.strictEqual(none.el('alert').className, '');
 });
