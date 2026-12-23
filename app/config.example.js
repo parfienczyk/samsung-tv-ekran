@@ -6,8 +6,9 @@ window.EKRAN = {
   // giosStation: 400,            // Poland only: nearest GIOS station id for measured air quality (see README)
   // imgwTeryt: '1465',           // Poland only: your county's TERYT code for IMGW weather warnings (1465 = Warszawa)
   refreshMinutes: 60,              // weather + air quality refresh
-  theme: 'auto',                   // 'auto' (dark during night hours), 'light' or 'dark'; Up/Down on the remote cycles it
+  theme: 'auto',                   // 'auto' (dark during night hours), 'light', 'dark' or 'evening'; the button in the top-right corner changes it
   nightFrom: 22, nightTo: 6,       // night hours for the 'auto' theme
+  eveningFrom: 21,                 // 'auto' shows the red evening layout from this hour until nightTo
   // [name, stream URL, optional logo path inside app/, e.g. 'logos/rmf.png']
   // Without a logo the tile shows the station's initials.
   stations: [

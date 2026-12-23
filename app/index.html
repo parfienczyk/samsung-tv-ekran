@@ -14,7 +14,6 @@
     --ink: #3B3833; --strong: #1D1B18; --muted: #7D786F; --faint: #AAA49A;
     --y-bg: #F5ECD6; --y-fg: #9A6B12;  --b-bg: #E2EBF1; --b-fg: #3D6C8F;
     --g-bg: #E4EDE3; --g-fg: #4B7352;  --r-bg: #F5E3E0; --r-fg: #A4473F;
-    --n-bg: #ECE9E3; --n-fg: #6A655D;
     --glow: rgba(214, 178, 120, 0.08); --shadow: rgba(60, 48, 30, 0.14); --soft: rgba(60, 48, 30, 0.06);
     --sans: 'Geist', 'Helvetica Neue', sans-serif;
   }
@@ -23,8 +22,15 @@
     --ink: #B7B1A6; --strong: #ECE7DE; --muted: #878176; --faint: #57534B;
     --y-bg: #2A2316; --y-fg: #D4A956;  --b-bg: #19222A; --b-fg: #87AECB;
     --g-bg: #1A231B; --g-fg: #8FB894;  --r-bg: #2C1C19; --r-fg: #D78E86;
-    --n-bg: #25231F; --n-fg: #979186;
     --glow: rgba(214, 178, 120, 0.05); --shadow: rgba(0, 0, 0, 0.6); --soft: rgba(0, 0, 0, 0.25);
+  }
+  /* evening: one red on black and almost no blue light. Always together with .dark */
+  body.evening {
+    --bg: #000000; --card: #090201; --lift: #1C0705; --line: #35100B; --track: #35100B;
+    --ink: #DB4231; --strong: #F64C39; --muted: #BC392A; --faint: #8C2B20;
+    --y-bg: #35100B; --y-fg: #F64C39;  --b-bg: #35100B; --b-fg: #F64C39;
+    --g-bg: #35100B; --g-fg: #F64C39;  --r-bg: #35100B; --r-fg: #F64C39;
+    --glow: rgba(0, 0, 0, 0); --shadow: rgba(0, 0, 0, 0.6); --soft: rgba(0, 0, 0, 0);
   }
   /* night (like iPhone StandBy): when idle only a dimmed red clock stays, grown like StandBy */
   body.night { --bg: #0C0B0A; --glow: rgba(0, 0, 0, 0); }
@@ -50,8 +56,6 @@
 
   #wrap { position: absolute; left: 4.2vw; right: 4.2vw; top: 5.5vh; bottom: 6.5vh; display: flex; flex-direction: column; }
 
-  /* tvOS: no frames, large radii, depth only from fill and shadow */
-  .card { background: var(--card); border-radius: 1.2vw; box-shadow: 0 0.4vh 2.4vh var(--soft); box-sizing: border-box; overflow: hidden; }
   .rise { opacity: 0; -webkit-transform: translateY(12px); transform: translateY(12px);
     -webkit-animation: riseIn 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards; animation: riseIn 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   @-webkit-keyframes riseIn { to { opacity: 1; -webkit-transform: none; } }
@@ -60,7 +64,6 @@
 
   .y { background: var(--y-bg); color: var(--y-fg); }  .b { background: var(--b-bg); color: var(--b-fg); }
   .g { background: var(--g-bg); color: var(--g-fg); }  .r { background: var(--r-bg); color: var(--r-fg); }
-  .n { background: var(--n-bg); color: var(--n-fg); }
   .k-y { color: var(--y-fg); } .k-b { color: var(--b-fg); } .k-g { color: var(--g-fg); } .k-r { color: var(--r-fg); } .k-n { color: var(--ink); }
   .ico svg { width: 100%; height: 100%; display: block; }
   .num { font-variant-numeric: tabular-nums; }
@@ -100,7 +103,6 @@
   #nowHL { font-size: 1.1vw; color: var(--muted); margin-top: 0.6vh; font-variant-numeric: tabular-nums; }
   #meta { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-gap: 2vh 1.2vw; margin-top: 3.4vh; }
   .chip { font-size: 0.72vw; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
-  .chip svg { display: none; }
   .chip .m { display: block; margin-top: 0.7vh; font-size: 1.15vw; font-weight: 400; letter-spacing: -0.005em; text-transform: none; color: var(--ink);
     font-variant-numeric: tabular-nums; }
   .chip.tag { grid-column: 1 / 4; }
@@ -163,13 +165,83 @@
     white-space: nowrap; opacity: 0; pointer-events: none; -webkit-transition: opacity 400ms ease; transition: opacity 400ms ease; }
   #mini b { font-weight: 500; color: var(--strong); margin-right: 0.7vw; }
 
+  /* evening layout: five tiles in place of #wrap. Weather | dial over radio | air over the next days */
+  #eve { position: absolute; left: 4.2vw; right: 4.2vw; top: 8.5vh; bottom: 7vh; display: grid;
+    grid-template-columns: 25fr 30fr 34fr; grid-template-rows: 1fr 1fr; grid-gap: 1.2vw; opacity: 0; pointer-events: none; }
+  body.evening #eve { opacity: 1; pointer-events: auto; }
+  body.evening #wrap { opacity: 0; pointer-events: none; }
+  .tile { position: relative; min-width: 0; min-height: 0; box-sizing: border-box; padding: 1.8vw; overflow: hidden;
+    background: var(--card); border: 1px solid var(--line); border-radius: 1.8vw; display: flex; flex-direction: column; }
+  .tile .top { display: flex; justify-content: space-between; align-items: center; font-size: 1.25vw; color: var(--strong); }
+  .tile .lbl { font-size: 1.05vw; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .tile .big { font-weight: 200; line-height: 0.9; letter-spacing: -0.04em; color: var(--strong); white-space: nowrap; }
+  #eWx { grid-row: 1 / 3; }
+  #eIco { width: 2vw; height: 2vw; }
+  #eTxt { font-size: 1.35vw; margin-top: 0.8vh; color: var(--ink); }
+  #eRows { margin-top: 2.6vh; border-top: 1px solid var(--line); }
+  .erow { display: flex; align-items: center; padding: 1.6vh 0; border-bottom: 1px solid var(--line); font-size: 1.3vw; color: var(--ink); }
+  .erow .ico { width: 1.5vw; height: 1.5vw; margin-right: 0.8vw; }
+  .erow b { margin-left: auto; font-weight: 500; color: var(--strong); font-variant-numeric: tabular-nums; }
+  #eAlert { display: none; margin-top: 2.4vh; font-size: 1.15vw; line-height: 1.4; color: var(--ink); }
+  #eAlert.show { display: block; }
+  #eAlert b { display: block; font-size: 1.3vw; font-weight: 500; color: var(--strong); }
+  #eTemp { font-size: 9vw; margin-top: auto; }
+  #eTemp .neg { margin-right: -0.9vw; }
+  #eHL { font-size: 1.35vw; margin-top: 2vh; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #eClock { padding: 1.2vw; }
+  #eClock svg { width: 100%; height: 100%; display: block; }
+  #eClock line { stroke: var(--strong); stroke-linecap: round; }
+  #eClock .tick { stroke: var(--faint); stroke-width: 0.7; }
+  #eClock .hour { stroke-width: 2.2; }
+  #eClock text { font-family: var(--sans); font-size: 9px; font-weight: 500; letter-spacing: 0.06em; text-anchor: middle; fill: var(--muted); }
+  #eAirMain { display: flex; align-items: flex-end; margin: auto 0; }
+  #ePm { font-size: 8.4vw; }
+  #eUnit { margin-left: 1.4vw; font-size: 1.3vw; line-height: 1.4; color: var(--ink); }
+  #eAirSrc { font-size: 1.05vw; color: var(--muted); }
+  #eAirTxt { font-size: 2.1vw; letter-spacing: -0.01em; color: var(--strong); }
+  #eAirTxt:first-letter { text-transform: uppercase; }
+  /* six steps of the air quality index, filled up to the current one */
+  #eScale { display: flex; margin-top: 1.6vh; }
+  #eScale i { flex: 1; height: 1.1vh; margin-right: 0.4vw; border-radius: 9999px; background: var(--track); }
+  #eScale i:last-child { margin-right: 0; }
+  #eScale i.lo { background: var(--faint); }
+  #eScale i.on { background: var(--strong); }
+  #eEnds { display: flex; justify-content: space-between; margin-top: 1.1vh; font-size: 1vw; color: var(--muted); }
+  #eRadio { align-items: center; text-align: center; cursor: pointer; }
+  #eLogo { flex-shrink: 0; width: 20vw; height: 50%; margin-bottom: 2.2vh; display: flex; align-items: center; justify-content: center; }
+  #eLogo img { width: 100%; height: 100%; object-fit: contain; }
+  /* only when the canvas could not recolour the logo */
+  #eLogo img.raw { -webkit-filter: grayscale(1) sepia(1) saturate(8) hue-rotate(-50deg) brightness(0.6); filter: grayscale(1) sepia(1) saturate(8) hue-rotate(-50deg) brightness(0.6); }
+  #eLogo .ini { font-size: 7.5vw; line-height: 1; font-weight: 200; letter-spacing: -0.02em; color: var(--strong); }
+  #eName { font-size: 2.3vw; font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; color: var(--strong); }
+  #eState { font-size: 1.25vw; margin-top: 0.8vh; color: var(--ink); }
+  #eDots { position: absolute; left: 0; right: 0; bottom: 3vh; display: flex; justify-content: center; }
+  #eDots i { width: 0.45vw; height: 0.45vw; margin: 0 0.25vw; border-radius: 9999px; background: var(--faint); }
+  #eDots i.on { width: 2vw; background: var(--strong); }
+
+  #eDays { flex: 1; display: flex; flex-direction: column; margin-top: 1vh; }
+  #eDays .erow { flex: 1; padding: 0; }
+  #eDays .erow:last-child { border-bottom: 0; }
+  #eDays .nm { width: 6.5vw; }
+  #eDays .pp { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #eDays b + span { width: 4vw; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* theme button: Up focuses it, OK changes the theme, Down goes back to the stations */
+  #themeBtn { position: absolute; right: 4.2vw; top: 5.5vh; width: 2.6vw; height: 2.6vw; box-sizing: border-box; padding: 0.6vw;
+    border-radius: 50%; color: var(--muted); cursor: pointer;
+    -webkit-transition: -webkit-transform 250ms ease, opacity 400ms ease; transition: transform 250ms ease, opacity 400ms ease; }
+  #themeBtn svg { width: 100%; height: 100%; display: block; }
+  body.evening #themeBtn { top: 2vh; }
+  body.night #themeBtn { opacity: 0; }
+  body.btn #themeBtn { background: var(--strong); color: var(--bg); -webkit-transform: scale(1.15); transform: scale(1.15); }
+  body.btn .st.focus .logo { -webkit-transform: none; transform: none; box-shadow: 0 0.3vh 0.8vh var(--soft); }
+
   #toast { position: absolute; bottom: 1.4vh; left: 50%; display: flex; align-items: center; padding: 1.1vh 1.4vw;
     background: var(--lift); border-radius: 9999px; font-size: 1.15vw; font-weight: 500; color: var(--strong);
     box-shadow: 0 0.8vh 2.4vh var(--shadow);
     opacity: 0; -webkit-transform: translate(-50%, 8px); transform: translate(-50%, 8px); transition: opacity 250ms ease, transform 250ms ease; }
   #toast.show { opacity: 1; -webkit-transform: translate(-50%, 0); transform: translate(-50%, 0); }
   #toast svg { width: 1.3vw; height: 1.3vw; margin-right: 0.6vw; color: var(--muted); }
-  #toast .k { font-size: 1vw; font-weight: 400; color: var(--muted); margin-left: 1vw; }
   #sig { position: absolute; right: 4.2vw; bottom: 2.4vh; display: flex; align-items: center;
     font-size: 0.85vw; font-weight: 500; letter-spacing: 0.08em; color: var(--faint); }
   #sig svg { width: 0.9vw; height: 0.9vw; margin-right: 0.45vw; color: var(--r-fg); }
@@ -207,6 +279,34 @@
     <div id="mini"></div>
   </section>
 </div>
+<div id="eve">
+  <section class="tile" id="eWx">
+    <div class="top"><span class="lbl" id="ePlace"></span><div class="ico" id="eIco"></div></div>
+    <div id="eTxt"></div>
+    <div id="eRows"></div>
+    <div id="eAlert"><b id="eAlertName"></b><span id="eAlertWhen"></span></div>
+    <div class="big" id="eTemp">--°</div>
+    <div id="eHL"></div>
+  </section>
+  <section class="tile" id="eClock"></section>
+  <section class="tile" id="eAir">
+    <div class="top"><span class="lbl">Jakość powietrza</span><span id="eAirSrc"></span></div>
+    <div id="eAirMain"><div class="big" id="ePm">—</div><div id="eUnit"></div></div>
+    <div id="eAirTxt"></div>
+    <div id="eScale"></div>
+    <div id="eEnds"><span>najlepsza</span><span>najgorsza</span></div>
+  </section>
+  <section class="tile" id="eRadio">
+    <div id="eLogo"></div>
+    <div><div id="eName"></div><div id="eState"></div></div>
+    <div id="eDots"></div>
+  </section>
+  <section class="tile" id="eNext">
+    <div class="top"><span class="lbl">Następne dni</span></div>
+    <div id="eDays"></div>
+  </section>
+</div>
+<div id="themeBtn"></div>
 <div id="sig"></div>
 <div id="status"></div>
 <div id="toast"></div>
@@ -216,9 +316,11 @@ var CFG = window.EKRAN || {};
 var LAT = CFG.lat != null ? CFG.lat : 52.23, LON = CFG.lon != null ? CFG.lon : 21.01;
 var REFRESH_MIN = CFG.refreshMinutes || 60;
 var NIGHT_FROM = CFG.nightFrom != null ? CFG.nightFrom : 22, NIGHT_TO = CFG.nightTo != null ? CFG.nightTo : 6;
+var EVENING_FROM = CFG.eveningFrom != null ? CFG.eveningFrom : 21;   // until nightTo
 var IDLE_S = 10;
-var THEMES = ['auto', 'light', 'dark'];
-var THEME_NAME = { auto: 'automatyczny', light: 'jasny', dark: 'ciemny' };
+var THEMES = ['auto', 'light', 'dark', 'evening'];
+var THEME_NAME = { auto: 'automatyczny', light: 'jasny', dark: 'ciemny', evening: 'wieczorny' };
+var THEME_ICON = { auto: 'circle-half', light: 'sun', dark: 'moon', evening: 'sun-horizon' };
 var THEME_KEY = 'theme_' + (CFG.theme || 'auto');   // changing theme in config.js drops the choice made on the remote
 var theme = CFG.theme || 'auto';
 try { theme = localStorage.getItem(THEME_KEY) || theme; } catch (e) {}
@@ -236,16 +338,37 @@ function $(id) { return document.getElementById(id); }
 function hhmm(iso) { var m = /T(\d\d:\d\d)/.exec(String(iso)); return m ? m[1] : '--:--'; }
 function t(v) { return Math.round(v) + '°'; }
 
-var dark = false, night = false, idle = false;
+var dark = false, night = false, evening = false, idle = false;
+var onBtn = false;                                   // the theme button has the focus, not the stations
 var look = null, fade = false, fadeTimer = null, ready = false;
 function applyClasses() {
-  var l = (dark ? 'dark' : '') + (night && idle && theme === 'auto' ? ' night' : '');
+  var asleep = night && idle && theme === 'auto';
+  var l = (dark ? 'dark' : '') + (asleep ? ' night' : evening ? ' evening' : '');
   if (ready && look !== null && l !== look) {
     fade = true; clearTimeout(fadeTimer);
     fadeTimer = setTimeout(function () { fade = false; applyClasses(); }, 2200);
   }
   look = l;
-  document.body.className = l + (idle ? ' idle' : '') + (playing < 0 ? ' silent' : '') + (fade ? ' fade' : '');
+  document.body.className = l + (idle ? ' idle' : '') + (playing < 0 ? ' silent' : '') + (onBtn ? ' btn' : '') + (fade ? ' fade' : '');
+}
+
+// hour h in [from, to), also past midnight
+function between(h, from, to) { return from <= to ? (h >= from && h < to) : (h >= from || h < to); }
+
+// evening dial, drawn around 0,0
+function drawDial() {
+  var s = '<svg viewBox="-100 -100 200 200">';
+  for (var i = 0; i < 60; i++) s += '<line class="' + (i % 5 ? 'tick' : 'hour') + '" y1="-96" y2="' + (i % 5 ? -89 : -84) + '" transform="rotate(' + i * 6 + ')"/>';
+  $('eClock').innerHTML = s + '<text id="eDate" y="46"></text>' +
+    '<line id="hH" y1="0" y2="-50" stroke-width="4.5"/><line id="hM" y1="0" y2="-76" stroke-width="3.5"/>' +
+    '<line id="hS" y1="14" y2="-80" stroke-width="1.2"/><circle r="4" fill="var(--strong)"/></svg>';
+}
+function tickDial(d) {
+  var m = d.getMinutes() + d.getSeconds() / 60;
+  $('hH').setAttribute('transform', 'rotate(' + (d.getHours() % 12 * 30 + m / 2) + ')');
+  $('hM').setAttribute('transform', 'rotate(' + m * 6 + ')');
+  $('hS').setAttribute('transform', 'rotate(' + d.getSeconds() * 6 + ')');
+  $('eDate').textContent = (DAYS_SHORT[d.getDay()] + ' ' + d.getDate()).toUpperCase();
 }
 
 var today = -1;
@@ -256,9 +379,13 @@ function tick() {
   $('clock').textContent = h + ':' + pad(d.getMinutes());
   if (d.getSeconds() === 0 && warnings.length) showWarning();   // a warning that ran out goes away
   $('date').innerHTML = '<b>' + DAYS[d.getDay()] + '</b>, ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
-  night = NIGHT_FROM <= NIGHT_TO ? (h >= NIGHT_FROM && h < NIGHT_TO) : (h >= NIGHT_FROM || h < NIGHT_TO);
+  night = between(h, NIGHT_FROM, NIGHT_TO);
+  var wasEvening = evening;
+  evening = theme === 'evening' || (theme === 'auto' && between(h, EVENING_FROM, NIGHT_TO));
+  if (evening) tickDial(d);
+  if (evening && !wasEvening) renderEveRadio();
   var wasDark = dark;
-  dark = theme === 'dark' || (theme === 'auto' && night);
+  dark = theme === 'dark' || evening || (theme === 'auto' && night);
   applyClasses();
   if (dark !== wasDark && lastForecast) render(lastForecast);   // forecast bar colours depend on the theme
 }
@@ -268,7 +395,7 @@ function wake() {                                    // true when the night cloc
   var wasIdle = idle && night && theme === 'auto';
   idle = false; applyClasses();
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(function () { idle = true; applyClasses(); }, IDLE_S * 1000);
+  idleTimer = setTimeout(function () { idle = true; onBtn = false; applyClasses(); }, IDLE_S * 1000);
   if (wasIdle) scrollRow();
   return wasIdle;
 }
@@ -286,9 +413,7 @@ var ICONS = {
   "cloud-sun": "<path d=\"M164,68a80.39,80.39,0,0,0-18.46,2.15,59.87,59.87,0,0,0-6-7.42l7.57-10.82a12,12,0,0,0-19.66-13.77L119.87,49A59.85,59.85,0,0,0,97.61,44l-2.3-13a12,12,0,0,0-23.63,4.17l2.3,13A60,60,0,0,0,54.77,60.47L43.91,52.86A12,12,0,0,0,30.14,72.52L41,80.11A59.45,59.45,0,0,0,36,102.36l-13,2.3a12,12,0,0,0,2.07,23.82,12.59,12.59,0,0,0,2.1-.18l13-2.3a59.29,59.29,0,0,0,3.44,7.25A56,56,0,0,0,84,228h80a80,80,0,0,0,0-160ZM96,68a36,36,0,0,1,26.45,11.61,80.37,80.37,0,0,0-32.06,36.75A56.5,56.5,0,0,0,84,116a55.84,55.84,0,0,0-20.33,3.83A36,36,0,0,1,96,68Zm68,136H84a32,32,0,0,1,0-64h.28c-.11,1.1-.2,2.2-.26,3.3a12,12,0,0,0,24,1.4,55.78,55.78,0,0,1,1.74-11l.15-.55A56.06,56.06,0,1,1,164,204Z\"/>",
   "moon": "<path d=\"M236.37,139.4a12,12,0,0,0-12-3A84.07,84.07,0,0,1,119.6,31.59a12,12,0,0,0-15-15A108.86,108.86,0,0,0,49.69,55.07,108,108,0,0,0,136,228a107.09,107.09,0,0,0,64.93-21.69,108.86,108.86,0,0,0,38.44-54.94A12,12,0,0,0,236.37,139.4Zm-49.88,47.74A84,84,0,0,1,68.86,69.51,84.93,84.93,0,0,1,92.27,48.29Q92,52.13,92,56A108.12,108.12,0,0,0,200,164q3.87,0,7.71-.27A84.79,84.79,0,0,1,186.49,187.14Z\"/>",
   "sun": "<path d=\"M116,36V20a12,12,0,0,1,24,0V36a12,12,0,0,1-24,0Zm80,92a68,68,0,1,1-68-68A68.07,68.07,0,0,1,196,128Zm-24,0a44,44,0,1,0-44,44A44.05,44.05,0,0,0,172,128ZM51.51,68.49a12,12,0,1,0,17-17l-12-12a12,12,0,0,0-17,17Zm0,119-12,12a12,12,0,0,0,17,17l12-12a12,12,0,1,0-17-17ZM196,72a12,12,0,0,0,8.49-3.51l12-12a12,12,0,0,0-17-17l-12,12A12,12,0,0,0,196,72Zm8.49,115.51a12,12,0,0,0-17,17l12,12a12,12,0,0,0,17-17ZM48,128a12,12,0,0,0-12-12H20a12,12,0,0,0,0,24H36A12,12,0,0,0,48,128Zm80,80a12,12,0,0,0-12,12v16a12,12,0,0,0,24,0V220A12,12,0,0,0,128,208Zm108-92H220a12,12,0,0,0,0,24h16a12,12,0,0,0,0-24Z\"/>",
-  "sun-horizon": "<path d=\"M240,148H203.89c.07-1.33.11-2.66.11-4a76,76,0,0,0-152,0c0,1.34,0,2.67.11,4H16a12,12,0,0,0,0,24H240a12,12,0,0,0,0-24ZM76,144a52,52,0,0,1,104,0c0,1.34-.07,2.67-.17,4H76.17C76.07,146.67,76,145.34,76,144Zm144,56a12,12,0,0,1-12,12H48a12,12,0,0,1,0-24H208A12,12,0,0,1,220,200ZM12.62,92.21a12,12,0,0,1,15.17-7.59l12,4a12,12,0,1,1-7.58,22.77l-12-4A12,12,0,0,1,12.62,92.21Zm56-48.41a12,12,0,1,1,22.76-7.59l4,12A12,12,0,1,1,72.62,55.8Zm140,60a12,12,0,0,1,7.59-15.18l12-4a12,12,0,0,1,7.58,22.77l-12,4a12,12,0,0,1-15.17-7.59Zm-48-55.59,4-12a12,12,0,1,1,22.76,7.59l-4,12a12,12,0,1,1-22.76-7.59Z\"/>",
-  "thermometer-simple": "<path d=\"M180,150.69V56A52,52,0,0,0,76,56v94.69a64,64,0,1,0,104,0ZM128,228a40,40,0,0,1-30.91-65.39,12,12,0,0,0,2.91-7.83V56a28,28,0,0,1,56,0v98.77a12,12,0,0,0,2.77,7.68A40,40,0,0,1,128,228Zm24-40a24,24,0,1,1-36-20.78V92a12,12,0,0,1,24,0v75.22A24,24,0,0,1,152,188Z\"/>",
-  "wind": "<path d=\"M24,104a12,12,0,0,1,0-24h96a12,12,0,0,0,0-24,15.07,15.07,0,0,0-10.26,4.45,12,12,0,0,1-17-16.9A39.34,39.34,0,0,1,120,32a36,36,0,0,1,0,72ZM208,68a39.34,39.34,0,0,0-27.3,11.55,12,12,0,0,0,17,16.9A15.07,15.07,0,0,1,208,92a12,12,0,0,1,0,24H32a12,12,0,0,0,0,24H208a36,36,0,0,0,0-72Zm-56,84H40a12,12,0,0,0,0,24H152a12,12,0,0,1,0,24,15.11,15.11,0,0,1-10.27-4.45,12,12,0,1,0-17,16.9A39.34,39.34,0,0,0,152,224a36,36,0,0,0,0-72Z\"/>"
+  "sun-horizon": "<path d=\"M240,148H203.89c.07-1.33.11-2.66.11-4a76,76,0,0,0-152,0c0,1.34,0,2.67.11,4H16a12,12,0,0,0,0,24H240a12,12,0,0,0,0-24ZM76,144a52,52,0,0,1,104,0c0,1.34-.07,2.67-.17,4H76.17C76.07,146.67,76,145.34,76,144Zm144,56a12,12,0,0,1-12,12H48a12,12,0,0,1,0-24H208A12,12,0,0,1,220,200ZM12.62,92.21a12,12,0,0,1,15.17-7.59l12,4a12,12,0,1,1-7.58,22.77l-12-4A12,12,0,0,1,12.62,92.21Zm56-48.41a12,12,0,1,1,22.76-7.59l4,12A12,12,0,1,1,72.62,55.8Zm140,60a12,12,0,0,1,7.59-15.18l12-4a12,12,0,0,1,7.58,22.77l-12,4a12,12,0,0,1-15.17-7.59Zm-48-55.59,4-12a12,12,0,1,1,22.76,7.59l-4,12a12,12,0,1,1-22.76-7.59Z\"/>"
 };
 function icon(name) { return '<svg viewBox="0 0 256 256" fill="currentColor">' + (ICONS[name] || ICONS.cloud) + '</svg>'; }
 var TONE = { 'sun': 'y', 'cloud-sun': 'y', 'moon': 'b', 'cloud-moon': 'b', 'cloud': 'n', 'cloud-fog': 'n',
@@ -319,15 +444,15 @@ function wmo(c, isDay) {
   return ['—', 'cloud'];
 }
 
-// European Air Quality Index -> [description, tone]
+// European Air Quality Index -> [description, tone, step 0-5]
 function aqi(v) {
   if (v == null) return null;
-  if (v < 20) return ['bardzo dobra', 'g'];
-  if (v < 40) return ['dobra', 'g'];
-  if (v < 60) return ['umiarkowana', 'y'];
-  if (v < 80) return ['zła', 'r'];
-  if (v < 100) return ['bardzo zła', 'r'];
-  return ['skrajnie zła', 'r'];
+  if (v < 20) return ['bardzo dobra', 'g', 0];
+  if (v < 40) return ['dobra', 'g', 1];
+  if (v < 60) return ['umiarkowana', 'y', 2];
+  if (v < 80) return ['zła', 'r', 3];
+  if (v < 100) return ['bardzo zła', 'r', 4];
+  return ['skrajnie zła', 'r', 5];
 }
 
 function get(url, ok, name, fallback) {
@@ -361,15 +486,17 @@ function loadAll() {
 }
 
 // IMGW weather warnings for one county (config imgwTeryt, its 4-digit TERYT code); Poland only.
-// Network text goes in with textContent only. When IMGW does not answer the line just goes away.
-var warnings = [];
+// Network text goes in with textContent only. When IMGW does not answer the known warnings stay until they run out.
+var warnings = [], warnRetry = null;
 function loadWarnings() {
   if (!CFG.imgwTeryt) return;
   get('https://danepubliczne.imgw.pl/api/data/warningsmeteo', function (d) {
     warnings = [];
     for (var i = 0; i < d.length; i++) if (d[i].teryt && d[i].teryt.indexOf(String(CFG.imgwTeryt)) >= 0) warnings.push(d[i]);
     showWarning();
-  }, 'Ostrzeżenia', function () { warnings = []; showWarning(); });
+  }, 'Ostrzeżenia', function () {   // asks IMGW alone again, the other sources are fine
+    if (!warnRetry) warnRetry = setTimeout(function () { warnRetry = null; loadWarnings(); }, 120000);
+  });
 }
 // "2026-12-16 02:00:00" (Polish time) -> Date
 function imgwDate(v) { var m = /(\d+)-(\d+)-(\d+) (\d+):(\d+)/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
@@ -387,12 +514,14 @@ function showWarning() {
     n++;
     if (!best || +w.stopien > +best.stopien || (+w.stopien === +best.stopien && f < from)) { best = w; from = f; to = u; }
   }
-  $('alert').className = best ? 'show' : '';
+  $('alert').className = $('eAlert').className = best ? 'show' : '';
   if (!best) return;
   $('alertLv').className = 'lv ' + (+best.stopien >= 2 ? 'r' : 'y');
   $('alertLv').textContent = 'Ostrzeżenie ' + (+best.stopien || 1) + '. stopnia';
   $('alertName').textContent = best.nazwa_zdarzenia || 'Ostrzeżenie';
   $('alertWhen').textContent = (from && from > now ? 'od ' + when(from, now) + ' ' : '') + 'do ' + when(to, now) + (n > 1 ? ' · +' + (n - 1) : '');
+  $('eAlertName').textContent = $('alertName').textContent + ' · ' + (+best.stopien || 1) + '.\u00a0stopień';
+  $('eAlertWhen').textContent = $('alertWhen').textContent;
   $('alertTxt').textContent = String(best.tresc || '').replace(/\s+/g, ' ');
 }
 
@@ -409,25 +538,28 @@ function loadAir(q) {
   if (!CFG.giosStation) { useModel(); return; }
   get(GIOS + 'aqindex/getIndex/' + CFG.giosStation, function (d) {
     var v = d.AqIndex['Wartość indeksu'];
-    if (!(v >= 0 && v <= 5)) throw new Error('brak indeksu');
+    if (typeof v !== 'number' || !(v >= 0 && v <= 5)) throw new Error('brak indeksu');
     var tone = v <= 1 ? 'g' : v <= 3 ? 'y' : 'r';
-    setAir(GIOS_IDX[v], tone, null, 'GIOŚ');
-    giosPm(function (pm) { setAir(GIOS_IDX[v], tone, pm, 'GIOŚ'); });
+    giosPm(function (pm) { setAir(GIOS_IDX[v], tone, pm, 'GIOŚ', v); });
   }, 'Powietrze', useModel);
 }
+// done(PM2.5), or done(null) when the station has no reading
 function giosPm(done) {
+  var none = function () { done(null); };
   var fetchData = function () {
     get(GIOS + 'data/getData/' + giosPm25 + '?size=3', function (d) {
       var l = d['Lista danych pomiarowych'] || [];
       for (var i = 0; i < l.length; i++) if (typeof l[i]['Wartość'] === 'number') { done(l[i]['Wartość']); return; }
-    }, 'PM2.5', function () {});
+      none();
+    }, 'PM2.5', none);
   };
   if (giosPm25) { fetchData(); return; }
   get(GIOS + 'station/sensors/' + CFG.giosStation, function (d) {
     var l = [];
     for (var k in d) if (k.charAt(0) !== '@' && d[k] && d[k].length) l = d[k];
     for (var i = 0; i < l.length; i++) if (l[i]['Wskaźnik - kod'] === 'PM2.5') { giosPm25 = +l[i]['Identyfikator stanowiska']; fetchData(); return; }
-  }, 'PM2.5', function () {});
+    none();
+  }, 'PM2.5', none);
 }
 
 // temperature colours like Apple Weather: [°C, r, g, b]
@@ -443,8 +575,11 @@ function tempColor(v) {
   return 'rgb(' + c.join(',') + ')';
 }
 var airTag = '', lastForecast = null;
-function chip(iconName, label, value) {
-  return '<span class="chip">' + icon(iconName) + label + '<span class="m">' + value + '</span></span>';
+function chip(label, value) {
+  return '<span class="chip">' + label + '<span class="m">' + value + '</span></span>';
+}
+function eveRow(iconName, label, value) {
+  return '<div class="erow"><div class="ico">' + icon(iconName) + '</div>' + label + '<b>' + value + '</b></div>';
 }
 function render(d) {
   lastForecast = d;
@@ -458,15 +593,22 @@ function render(d) {
   $('nowHL').textContent = 'Maks. ' + t(dl.temperature_2m_max[0]) + ' · Min. ' + t(dl.temperature_2m_min[0]) +
     (pr0 != null && pr0 >= 20 ? ' · Opady ' + pr0 + '%' : '');
   $('meta').innerHTML =
-    chip('thermometer-simple', 'Odczuwalna', t(c.apparent_temperature)) +
-    chip('wind', 'Wiatr', Math.round(c.wind_speed_10m) + ' km/h') +
-    chip('sun-horizon', 'Słońce', hhmm(dl.sunrise[0]) + '–' + hhmm(dl.sunset[0])) + airTag;
+    chip('Odczuwalna', t(c.apparent_temperature)) +
+    chip('Wiatr', Math.round(c.wind_speed_10m) + ' km/h') +
+    chip('Słońce', hhmm(dl.sunrise[0]) + '–' + hhmm(dl.sunset[0])) + airTag;
+
+  $('eIco').innerHTML = $('nowIco').innerHTML;
+  $('eTxt').textContent = w[0];
+  $('eTemp').innerHTML = $('nowTemp').innerHTML;
+  $('eHL').textContent = 'Maks. ' + t(dl.temperature_2m_max[0]) + ' · Min. ' + t(dl.temperature_2m_min[0]);
+  $('eRows').innerHTML = eveRow('cloud-rain', 'Opady dziś', pr0 != null ? Math.round(pr0) + '%' : '—') +
+    eveRow('sun', 'Wschód', hhmm(dl.sunrise[0])) + eveRow('sun-horizon', 'Zachód', hhmm(dl.sunset[0]));
 
   // bars share one scale: the whole period's temperature range
   var lo = Infinity, hi = -Infinity, i;
   for (i = 0; i < dl.time.length; i++) { lo = Math.min(lo, dl.temperature_2m_min[i]); hi = Math.max(hi, dl.temperature_2m_max[i]); }
   var span = Math.max(1, hi - lo);
-  var html = '';
+  var html = '', eve = '';
   for (i = 1; i < dl.time.length && i < 6; i++) {   // today is in the "now" column
     var p = dl.time[i].split('-');
     var dt = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -475,8 +617,11 @@ function render(d) {
     var ico = wmo(dl.weather_code[i], 1)[1];
     var left = (mn - lo) / span * 100, width = Math.max(4, (mx - mn) / span * 100);
     var gradient = 'linear-gradient(to right,' + tempColor(mn) + ',' + tempColor((mn + mx) / 2) + ',' + tempColor(mx) + ')';
+    var name = i === 1 ? 'Jutro' : DAYS_SHORT[dt.getDay()] + ' ' + dt.getDate();
+    eve += '<div class="erow"><span class="nm">' + name + '</span><div class="ico">' + icon(ico) + '</div>' +
+      '<span class="pp">' + (pr != null && pr >= 20 ? Math.round(pr) + '%' : '') + '</span><b>' + t(mx) + '</b><span>' + t(mn) + '</span></div>';
     html += '<div class="day">' +
-      '<div class="name">' + (i === 1 ? 'Jutro' : DAYS_SHORT[dt.getDay()] + ' ' + dt.getDate()) + '</div>' +
+      '<div class="name">' + name + '</div>' +
       '<div class="ico k-' + (TONE[ico] || 'n') + '">' + icon(ico) + '</div>' +
       '<div class="tt"><span class="hi">' + t(mx) + '</span><span class="lo">' + t(mn) + '</span></div>' +
       '<div class="bar"><i style="left:' + left + '%;width:' + width + '%;background:' + gradient + '"></i></div>' +
@@ -484,6 +629,7 @@ function render(d) {
       '</div>';
   }
   $('days').innerHTML = html;
+  $('eDays').innerHTML = eve;
   var n = new Date();
   $('status').textContent = 'Aktualizacja ' + n.getHours() + ':' + pad(n.getMinutes()) + ' · dane: Open-Meteo' + (CFG.giosStation ? ', GIOŚ' : '') + (CFG.imgwTeryt ? ', IMGW' : '');
   $('status').className = '';
@@ -491,24 +637,32 @@ function render(d) {
 
 function renderAir(d) {
   var c = d.current, a = aqi(c.european_aqi);
-  if (a) setAir(a[0], a[1], c.pm2_5, 'model'); else setAir(null);
+  if (a) setAir(a[0], a[1], c.pm2_5, 'model', a[2]); else setAir(null);
 }
 // label and source come from this file and pm is a number, so no network text reaches innerHTML; null label = no tag
-function setAir(label, tone, pm, source) {
+function setAir(label, tone, pm, source, step) {
   airTag = label ? '<span class="tag chip"><i class="dot k-' + tone + '"></i>Powietrze<span class="m">' + label +
     (typeof pm === 'number' ? ' · PM2.5 ' + Math.round(pm) : '') + ' · ' + source + '</span></span>' : '';
   var old = $('meta').getElementsByClassName('tag')[0];
   if (old) old.parentNode.removeChild(old);
   if (airTag) $('meta').insertAdjacentHTML('beforeend', airTag);
+  var hasPm = !!label && typeof pm === 'number', steps = '';
+  for (var i = 0; i < 6; i++) steps += '<i' + (!label || i > step ? '' : i === step ? ' class="on"' : ' class="lo"') + '></i>';
+  $('eAirTxt').textContent = label ? label.replace(/y$/, 'a') : 'brak danych';   // GIOŚ says "dobry" (indeks), here it is "jakość"
+  $('eAirSrc').textContent = label ? source : '';
+  $('ePm').textContent = hasPm ? Math.round(pm) : '—';
+  $('eUnit').innerHTML = hasPm ? 'PM2.5<br>µg/m³' : '';
+  $('eScale').innerHTML = steps;
 }
 
+function showThemeIcon() { $('themeBtn').innerHTML = icon(THEME_ICON[theme]); }
 var toastTimer = null;
-function cycleTheme(step) {
-  theme = THEMES[(THEMES.indexOf(theme) + step + THEMES.length) % THEMES.length];
+function cycleTheme() {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
   tick();
-  var ico = theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'circle-half';
-  $('toast').innerHTML = icon(ico) + 'Motyw: ' + THEME_NAME[theme] + '<span class="k">↑ ↓</span>';
+  showThemeIcon();
+  $('toast').innerHTML = icon(THEME_ICON[theme]) + 'Motyw: ' + THEME_NAME[theme];
   $('toast').className = 'show';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { $('toast').className = ''; }, 2500);
@@ -547,6 +701,32 @@ function cornerColor(img) {
     return p[3] > 200 ? 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')' : '';
   } catch (e) { return ''; }
 }
+// the logo in one red for the evening: what differs from the corner colour is lit, so light backgrounds go dark too
+// Made only for the station on screen, as it is slow.
+var LOGO_RED = {};                                  // logo URL -> data URL, null while loading, '' when the canvas refused
+function loadRedLogo(src) {
+  var img = new Image();
+  LOGO_RED[src] = null;
+  img.onload = function () { LOGO_RED[src] = redLogo(img); renderEveRadio(); };
+  img.src = src;
+}
+function redLogo(img) {
+  try {
+    var c = document.createElement('canvas');
+    c.width = 400; c.height = Math.max(1, Math.round(400 * img.naturalHeight / img.naturalWidth));
+    var x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+    var im = x.getImageData(0, 0, c.width, c.height), p = im.data, i, max = 1;
+    var r0 = p[0], g0 = p[1], b0 = p[2], solid = p[3] > 200, v = [];
+    for (i = 0; i < p.length; i += 4) {
+      var d = solid ? Math.abs(p[i] - r0) + Math.abs(p[i + 1] - g0) + Math.abs(p[i + 2] - b0)
+                    : 90 + 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
+      d *= p[i + 3] / 255; v.push(d); if (d > max) max = d;
+    }
+    for (i = 0; i < p.length; i += 4) { p[i] = 246; p[i + 1] = 76; p[i + 2] = 57; p[i + 3] = Math.round(v[i / 4] / max * 255); }
+    x.putImageData(im, 0, 0);
+    return c.toDataURL();
+  } catch (e) { return ''; }
+}
 function sampleLogos() {
   if (!document.querySelectorAll) return;
   var imgs = document.querySelectorAll('#cRadio img');
@@ -563,17 +743,31 @@ function sampleLogos() {
     if (img.complete && img.naturalWidth) sample(); else img.addEventListener('load', sample);
   })(imgs[i]);
 }
+var radioState = '';
+function eq(state) { return state === 'playing' ? '<span class="eq"><i></i><i></i><i></i></span>' : ''; }
+function stateText(state) { return state === 'playing' ? 'Na żywo' : (state || ''); }
+function renderEveRadio() {
+  var s = STATIONS[focused], dots = '';
+  if (!s || !evening) return;
+  if (s[2] && !(s[2] in LOGO_RED)) loadRedLogo(s[2]);
+  $('eLogo').innerHTML = LOGO_RED[s[2]] ? '<img src="' + LOGO_RED[s[2]] + '" alt="">' :
+    LOGO_RED[s[2]] === '' ? '<img class="raw" src="' + s[2] + '" alt="">' : '<span class="ini">' + initials(s[0]) + '</span>';   // also while loading or when the file is missing
+  $('eName').textContent = s[0];
+  $('eState').innerHTML = playing < 0 ? 'OK włącza radio' : playing !== focused ? 'Teraz gra: ' + STATIONS[playing][0] : eq(radioState) + stateText(radioState);
+  for (var i = 0; i < STATIONS.length; i++) dots += '<i' + (i === focused ? ' class="on"' : '') + '></i>';
+  $('eDots').innerHTML = dots;
+}
 function renderRadio(state) {
   var html = '';
   for (var i = 0; i < STATIONS.length; i++) {
     var cls = 'st' + (i === focused ? ' focus' : '') + (i === playing ? ' on' : '');
-    var sub = i !== playing ? '' : state === 'playing' ? '<span class="eq"><i></i><i></i><i></i></span>Na żywo' : (state || '');
+    var sub = i !== playing ? '' : eq(state) + stateText(state);
     html += '<div class="' + cls + '" data-i="' + i + '">' + logo(i) +
       '<div class="cap"><span class="nm">' + STATIONS[i][0] + '</span><span class="s">' + sub + '</span></div></div>';
   }
   $('track').innerHTML = html;
-  $('mini').innerHTML = playing < 0 ? '' : logo(playing) + (state === 'playing' ? '<span class="eq"><i></i><i></i><i></i></span>' : '') +
-    '<b>' + STATIONS[playing][0] + '</b>' + (state === 'playing' ? 'Na żywo' : (state || ''));
+  $('mini').innerHTML = playing < 0 ? '' : logo(playing) + eq(state) + '<b>' + STATIONS[playing][0] + '</b>' + stateText(state);
+  renderEveRadio();
   sampleLogos();
   scrollRow();
   applyClasses();
@@ -591,7 +785,6 @@ function scrollRow() {
   track.style.webkitTransform = track.style.transform = 'translateX(' + (-offset) + 'px)';
   $('radio').className = (offset > 0 ? 'fl' : '') + (offset < max ? ' fr' : '');
 }
-var radioState = '';
 function setState(txt) { radioState = txt; renderRadio(txt); }
 
 function play(i) {
@@ -619,14 +812,17 @@ $('radio').addEventListener('click', function (e) {
   var el = e.target; while (el && !el.getAttribute('data-i')) el = el.parentNode === document ? null : el.parentNode;
   if (el) play(+el.getAttribute('data-i'));
 });
+$('eRadio').addEventListener('click', function () { wake(); if (STATIONS.length) play(focused); });
+$('themeBtn').addEventListener('click', function () { wake(); cycleTheme(); });
 document.addEventListener('mousemove', function () { wake(); });
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode;
   if (k === 10009 && typeof tizen !== 'undefined') {   // Back: exit the app
     try { tizen.application.getCurrentApplication().exit(); } catch (err) {} return; }
   var wasIdle = wake();
-  if (wasIdle && (k === 37 || k === 39 || k === 13)) { e.preventDefault(); return; }   // the first press only shows the stations
-  if (k === 38 || k === 40) { cycleTheme(k === 38 ? -1 : 1); e.preventDefault(); return; }   // Up/Down: theme
+  if (wasIdle && k >= 37 && k <= 40 || wasIdle && k === 13) { e.preventDefault(); return; }   // the first press only shows the stations
+  if (k === 38 || k === 40) { onBtn = k === 38; applyClasses(); e.preventDefault(); return; }   // Up: theme button, Down: stations
+  if (onBtn && (k === 37 || k === 39 || k === 13)) { if (k === 13) cycleTheme(); e.preventDefault(); return; }
   if (!STATIONS.length) return;
   if (k === 37) { focused = (focused + STATIONS.length - 1) % STATIONS.length; renderRadio(radioState); e.preventDefault(); }
   else if (k === 39) { focused = (focused + 1) % STATIONS.length; renderRadio(radioState); e.preventDefault(); }
@@ -645,9 +841,10 @@ if (typeof tizen !== 'undefined') {
   try { webapis.appcommon.setScreenSaver(webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF); } catch (e) {}
 }
 
-$('place').textContent = CFG.place || '';
+drawDial(); showThemeIcon();
+$('place').textContent = $('ePlace').textContent = CFG.place || '';
 if (CFG.signature) $('sig').innerHTML = icon('heart-fill') + CFG.signature;
-if (!STATIONS.length) $('cRadio').style.display = 'none';
+if (!STATIONS.length) { $('cRadio').style.display = 'none'; $('eRadio').style.visibility = 'hidden'; }   // hidden keeps the grid in place
 tick(); ready = true; setInterval(tick, 1000);
 wake();
 loadAll(); setInterval(loadAll, REFRESH_MIN * 60000);

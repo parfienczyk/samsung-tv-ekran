@@ -35,5 +35,8 @@ out = s.shell('0 vd_appinstall %s %s' % (package, remote), r'spend time', 120)
 print(out.strip())
 if not re.search(r'install completed', out):
     sys.exit('INSTALL FAILED (a different author certificate? uninstall the app on the TV first)')
-print(s.shell('0 was_execute ' + app_id, r'launched|spend time', 20).strip())
+out = s.shell('0 was_execute ' + app_id, r'launched|spend time', 20)
+print(out.strip())
+if 'launched' not in out:
+    sys.exit('Installed, but the TV did not confirm that the app opened. Open it from Apps.')
 print('OK: installed and launched')

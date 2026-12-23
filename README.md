@@ -15,8 +15,8 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 
 ## Features
 
-- tvOS-style layout: a small clock and date in the top-left corner, the current weather in the top-right corner
-  (like the Apple Weather header).
+- tvOS-style layout: a small clock and date in the top-left corner, the theme button in the top-right corner, the weather
+  below and the stations at the bottom.
 - Current weather, sunrise and sunset, and the next 5 days in an editorial table with temperature range bars coloured by temperature
   ([Open-Meteo](https://open-meteo.com), no API key).
 - Air quality. In Poland: the official index and measured PM2.5 from the nearest [GIOŚ](https://powietrze.gios.gov.pl)
@@ -28,8 +28,10 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
 - Internet radio row of 5:3 tiles like tvOS app icons (logo or initials). The focused tile lifts and shows its name,
   the playing one shows a live indicator. It scrolls sideways for any number of stations.
   Use ←/→ to pick a station, OK or Play/Pause to start and stop, 1–9 to play a station directly.
-- Light and dark theme: automatic (dark during configurable night hours), always light or always dark.
-  Up/Down on the remote cycles it, and the TV remembers the choice.
+- Themes: automatic (dark during configurable night hours, the evening theme from `eveningFrom`), always light, always dark
+  or always evening. Up on the remote goes to the button in the top-right corner, OK there changes the theme and Down goes
+  back to the stations. The TV remembers the choice.
+- Evening theme: red on black, in five large tiles: weather, an analog clock, PM2.5, the radio with a recoloured logo and the next 5 days.
 - Night: with the automatic theme, 10 seconds after the last key at night only a dim red clock stays, grown larger
   (like iPhone StandBy), with a dim line for what is playing. The first key brings the screen back. By day the station row always stays.
 - Subtle pixel shift every 2 minutes.
@@ -58,7 +60,7 @@ curl -s 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=500' | pyt
 For IMGW warnings set `imgwTeryt` to your county's (powiat) 4-digit TERYT code: the first four digits of your
 gmina's code in [TERYT](https://eteryt.stat.gov.pl), for example `1465` for Warszawa or `2002` for powiat białostocki.
 
-To preview, open `app/index.html` in a desktop browser (add `?theme=light` or `?theme=dark` to force a theme). A desktop browser blocks the GIOŚ API (CORS), so the
+To preview, open `app/index.html` in a desktop browser (add `?theme=light`, `?theme=dark` or `?theme=evening` to force a theme). A desktop browser blocks the GIOŚ API (CORS), so the
 preview always shows the model data.
 
 ## Install on the TV

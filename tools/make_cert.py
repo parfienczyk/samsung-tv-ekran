@@ -231,13 +231,14 @@ def main():
     print("Distributor certificate issued for", ", ".join(args.duids), flush=True)
 
     password = secrets.token_urlsafe(18)
+    # the password goes first: a key file without it is useless
+    pw_path = os.path.join(out_dir, "password.txt")
+    with open(os.open(pw_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(password)
     write_p12(os.path.join(out_dir, "author.p12"), author_key, author_cert,
               os.path.join(ca_dir, AUTHOR_CA), password)
     write_p12(os.path.join(out_dir, "distributor.p12"), dist_key, dist_cert,
               os.path.join(ca_dir, DISTRIBUTOR_CA), password)
-    pw_path = os.path.join(out_dir, "password.txt")
-    with open(os.open(pw_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-        f.write(password)
     print("Wrote author.p12, distributor.p12 and password.txt to", out_dir)
 
 
