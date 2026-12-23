@@ -60,7 +60,7 @@ curl -s 'https://api.gios.gov.pl/pjp-api/v1/rest/station/findAll?size=500' | pyt
 ```
 
 For IMGW warnings set `imgwTeryt` to your county's (powiat) 4-digit TERYT code: the first four digits of your
-gmina's code in [TERYT](https://eteryt.stat.gov.pl), for example `1465` for Warszawa or `2002` for powiat białostocki.
+gmina's code in [TERYT](https://eteryt.stat.gov.pl), for example `1465` for Warszawa or `1261` for Kraków.
 
 To preview, open `app/index.html` in a desktop browser (add `?theme=light`, `?theme=dark` or `?theme=evening` to force a theme). A desktop browser blocks the GIOŚ API (CORS), so the
 preview always shows the model data.

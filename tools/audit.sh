@@ -29,7 +29,7 @@ if [ -z "$now" ] && [ "$hist" = "0" ]; then row "$OK" "Secrets (keys, tokens) in
 else row "$WARN" "Secrets" "**possible secret:** files: ${now:-none}; history matches: $hist"; fi
 
 # 4. plain-HTTP URLs (traffic that can be read or changed on the way)
-http=$(git grep -hoE "http://[^'\" )]+" -- app tools ':!tools/vendor' | grep -vE 'localhost|www\.w3\.org|tizen\.org/(ns|privilege|feature)|developer\.samsung\.com/privilege' | sort -u)
+http=$(git grep -hoE "http://[^'\" )]+" -- app tools ':!tools/vendor' ':!tools/audit.sh' | grep -vE 'localhost|scripts\.sil\.org|www\.w3\.org|tizen\.org/(ns|privilege|feature)|developer\.samsung\.com/privilege' | sort -u)
 if [ -z "$http" ]; then row "$OK" "Plain-HTTP URLs in app/tools" "none"
 else row "$WARN" "Plain-HTTP URLs in app/tools" "$(echo $http)"; fi
 

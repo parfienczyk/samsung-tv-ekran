@@ -246,11 +246,11 @@ const warn = (stopien, nazwa, od, doo, teryt) =>
   ({ nazwa_zdarzenia: nazwa, stopien: String(stopien), obowiazuje_od: od, obowiazuje_do: doo, tresc: 'Gołoledź.\r\n', teryt });
 
 test('IMGW: the highest warning for the county shows, others count as +n', () => {
-  const app = start({ imgwTeryt: '2002' }, { forecast: FORECAST, warningsmeteo: [
-    warn(1, 'Opady marznące', '2026-12-15 17:00:00', '2026-12-16 02:00:00', ['2002', '2061']),
-    warn(2, 'Silny wiatr', '2026-12-16 06:00:00', '2026-12-16 20:00:00', ['2002']),
+  const app = start({ imgwTeryt: '1261' }, { forecast: FORECAST, warningsmeteo: [
+    warn(1, 'Opady marznące', '2026-12-15 17:00:00', '2026-12-16 02:00:00', ['1261', '1263']),
+    warn(2, 'Silny wiatr', '2026-12-16 06:00:00', '2026-12-16 20:00:00', ['1261']),
     warn(3, 'Burze', '2026-12-15 12:00:00', '2026-12-15 20:00:00', ['1465']),        // another county
-    warn(3, 'Mróz', '2026-12-14 12:00:00', '2026-12-15 17:00:00', ['2002']),          // already over
+    warn(3, 'Mróz', '2026-12-14 12:00:00', '2026-12-15 17:00:00', ['1261']),          // already over
   ] }, NOW);
   assert.strictEqual(app.el('alert').className, 'show');
   assert.strictEqual(app.el('alertName').textContent, 'Silny wiatr');
@@ -263,7 +263,7 @@ test('IMGW: the highest warning for the county shows, others count as +n', () =>
 });
 
 test('IMGW down: only IMGW is asked again after 2 minutes', () => {
-  const app = start({ imgwTeryt: '2002' }, Object.assign({ forecast: FORECAST, warningsmeteo: [] }, MODEL_OK), NOW);
+  const app = start({ imgwTeryt: '1261' }, Object.assign({ forecast: FORECAST, warningsmeteo: [] }, MODEL_OK), NOW);
   const timers = [], urls = [], Xhr = app.ctx.XMLHttpRequest;
   app.ctx.setTimeout = (fn, ms) => { if (ms === 120000) timers.push(fn); return 1; };
   app.ctx.routes = Object.assign({ forecast: FORECAST, warningsmeteo: null }, MODEL_OK);
@@ -277,8 +277,8 @@ test('IMGW down: only IMGW is asked again after 2 minutes', () => {
 });
 
 test('IMGW: a known warning stays when IMGW is down, and goes away when it runs out or is withdrawn', () => {
-  const app = start({ imgwTeryt: '2002' }, { forecast: FORECAST, warningsmeteo: [
-    warn(1, 'Opady marznące', '2026-12-15 17:00:00', '2026-12-15 22:00:00', ['2002']),
+  const app = start({ imgwTeryt: '1261' }, { forecast: FORECAST, warningsmeteo: [
+    warn(1, 'Opady marznące', '2026-12-15 17:00:00', '2026-12-15 22:00:00', ['1261']),
   ] }, NOW);
   assert.strictEqual(app.el('alertWhen').textContent, 'do 22:00');
   app.ctx.routes = { forecast: FORECAST, warningsmeteo: null };
@@ -288,6 +288,6 @@ test('IMGW: a known warning stays when IMGW is down, and goes away when it runs 
   app.ctx.showWarning();
   assert.strictEqual(app.el('alert').className, '');
   assert.strictEqual(app.el('eAlert').className, '');
-  const none = start({ imgwTeryt: '2002' }, { forecast: FORECAST, warningsmeteo: [] }, NOW);
+  const none = start({ imgwTeryt: '1261' }, { forecast: FORECAST, warningsmeteo: [] }, NOW);
   assert.strictEqual(none.el('alert').className, '');
 });
