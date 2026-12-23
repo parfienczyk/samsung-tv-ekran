@@ -23,22 +23,25 @@ else row "$WARN" "Private files in git" "**tracked:** $(echo $tracked)"; fi
 
 # 3. secrets in tracked files and in history
 pat='BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_|sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|access_token"? *[:=] *"[A-Za-z0-9]'
-now=$(git grep -nIE "$pat" -- . ':!tools/audit.sh' | head -5)
+# file:line only: this report becomes a GitHub issue, so it must never contain the secret itself
+now=$(git grep -nIE "$pat" -- . ':!tools/audit.sh' | cut -d: -f1,2 | head -5 | paste -sd' ' -)
 hist=$(git log -p --all -- . ':!tools/audit.sh' | grep -cE "$pat" || true)
 if [ -z "$now" ] && [ "$hist" = "0" ]; then row "$OK" "Secrets (keys, tokens) in files and history" "none found"
 else row "$WARN" "Secrets" "**possible secret:** files: ${now:-none}; history matches: $hist"; fi
 
 # 4. plain-HTTP URLs (traffic that can be read or changed on the way)
-http=$(git grep -hoE "http://[^'\" )]+" -- app tools ':!tools/vendor' ':!tools/audit.sh' | grep -vE 'localhost|scripts\.sil\.org|www\.w3\.org|tizen\.org/(ns|privilege|feature)|developer\.samsung\.com/privilege' | sort -u)
+# file:line only, like the secrets row: a URL can carry a token
+http=$(git grep -noE "http://[^'\" )]+" -- app tools ':!tools/vendor' ':!tools/audit.sh' | grep -vE 'localhost|scripts\.sil\.org|www\.w3\.org|tizen\.org/(ns|privilege|feature)|developer\.samsung\.com/privilege' | cut -d: -f1,2 | sort -u)
 if [ -z "$http" ]; then row "$OK" "Plain-HTTP URLs in app/tools" "none"
 else row "$WARN" "Plain-HTTP URLs in app/tools" "$(echo $http)"; fi
 
 # 5. radio streams in the example config still answer with audio
 dead=""; n=0
-for u in $(grep -oE "https?://[^']+" app/config.example.js); do
+for hit in $(grep -noE "https?://[^']+" app/config.example.js); do
+  u=${hit#*:}   # hit = line:url; report the line only
   n=$((n+1))
   ct=$(curl -s -L -m 8 -r 0-2047 -o /dev/null -w '%{http_code} %{content_type}' "$u" 2>/dev/null)
-  case "$ct" in 2??\ audio/*|2??\ application/ogg*) ;; *) dead="$dead $u ($ct)";; esac
+  case "$ct" in 2??\ audio/*|2??\ application/ogg*) ;; *) dead="$dead config.example.js:${hit%%:*} ($ct)";; esac
 done
 if [ -z "$dead" ]; then row "$OK" "Example radio streams ($n)" "all answer with audio"
 else row "$WARN" "Example radio streams" "not working:$dead"; fi
