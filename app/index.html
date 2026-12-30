@@ -81,6 +81,10 @@
   /* weather: editorial table, no box. Hairlines, small tracked capitals, light numerals.
      Columns: now (2.2 parts) | five days (1 part each) */
   #wx { margin-top: auto; }
+  /* one sentence: when it rains in the next 12 hours */
+  #rain { margin-bottom: 3.2vh; font-size: 1.35vw; font-weight: 500; letter-spacing: -0.01em; color: var(--strong); }
+  #eRain { margin-top: 2.4vh; font-size: 1.5vw; font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; color: var(--strong); }
+  #rain:empty, #eRain:empty { display: none; }
   /* IMGW warning: one quiet line above the weather, only while one is in force or coming */
   #alert { display: none; align-items: center; margin-bottom: 3.2vh; font-size: 1.15vw; color: var(--muted); white-space: nowrap; overflow: hidden; }
   #alert.show { display: flex; }
@@ -261,6 +265,7 @@
     </div>
   </header>
   <section class="rise" id="wx" style="animation-delay:100ms">
+    <div id="rain"></div>
     <div id="alert"><span class="lv" id="alertLv"></span><span id="alertName"></span><span id="alertWhen"></span><span id="alertTxt"></span></div>
     <div class="hd"><span id="place"></span><span>Następne dni</span></div>
     <div id="wxBody">
@@ -284,6 +289,7 @@
     <div class="top"><span class="lbl" id="ePlace"></span><div class="ico" id="eIco"></div></div>
     <div id="eTxt"></div>
     <div id="eRows"></div>
+    <div id="eRain"></div>
     <div id="eAlert"><b id="eAlertName"></b><span id="eAlertWhen"></span></div>
     <div class="big" id="eTemp">--°</div>
     <div id="eHL"></div>
@@ -371,11 +377,12 @@ function tickDial(d) {
   $('eDate').textContent = (DAYS_SHORT[d.getDay()] + ' ' + d.getDate()).toUpperCase();
 }
 
-var today = -1;
+var today = -1, hour = -1;
 function tick() {
   var d = new Date(), h = d.getHours();
   // new day: reload now, otherwise "Dziś" shows yesterday until the next refresh
   if (d.getDate() !== today) { if (today !== -1) loadAll(); today = d.getDate(); }
+  if (h !== hour) { hour = h; if (lastForecast) renderRain(lastForecast); }   // the 12 hours start at the current one
   $('clock').textContent = h + ':' + pad(d.getMinutes());
   if (d.getSeconds() === 0 && warnings.length) showWarning();   // a warning that ran out goes away
   $('date').innerHTML = '<b>' + DAYS[d.getDay()] + '</b>, ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
@@ -479,6 +486,7 @@ function loadAll() {
   var q = 'latitude=' + LAT + '&longitude=' + LON + '&timezone=auto';
   get('https://api.open-meteo.com/v1/forecast?' + q +
       '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
+      '&hourly=precipitation,precipitation_probability,weather_code' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
       '&forecast_days=6', render, 'Pogoda');
   loadAir(q);
@@ -581,6 +589,75 @@ function chip(label, value) {
 function eveRow(iconName, label, value) {
   return '<div class="erow"><div class="ico">' + icon(iconName) + '</div>' + label + '<b>' + value + '</b></div>';
 }
+// the next 12 hours from the current one. Open-Meteo gives precipitation for the hour BEFORE each time, so what falls
+// between 15:00 and 16:00 is in the 16:00 entry. All its times use one fixed offset, also across a clock change, so h and
+// end (when the hour starts and ends) are read from the real instant, like the clock on the screen
+function nextHours(d) {
+  var hr = d.hourly, out = [], off = d.utc_offset_seconds * 1000;
+  if (!hr) return out;
+  var from = new Date(new Date().getTime() + off).toISOString().slice(0, 13) + ':00';
+  for (var i = hr.time.indexOf(from); i >= 0 && i + 1 < hr.time.length && out.length < 12; i++) {
+    var mm = hr.precipitation[i + 1] || 0, pr = hr.precipitation_probability[i + 1] || 0, code = hr.weather_code[i + 1];
+    var at = Date.parse(hr.time[i] + ':00Z') - off;
+    var wet = mm >= 0.1 || pr >= 70 || !!hazard(code);   // a middling chance with 0 mm is not rain yet
+    if (!wet && code >= 51) pr = Math.max(pr, 50);       // a trace of rain or snow: possible, never "Bez opadów"
+    out.push({ h: new Date(at).getHours(), end: new Date(at + 36e5).getHours(), mm: mm, pr: pr, code: code, wet: wet });
+  }
+  return out;
+}
+function hazard(c) { return c >= 95 ? 'Burza' : c === 56 || c === 57 || c === 66 || c === 67 ? 'Marznący deszcz' : ''; }
+// what falls in hours a..b-1; a hazard names them only when it fills them all, else hazards() gives its own hours
+function rainKind(l, a, b) {
+  var rain = false, snow = false, other = false, storm = false;
+  for (var i = a; i < b; i++) {
+    var c = l[i].code, hz = hazard(c);
+    if (hz) storm = storm || hz === 'Burza';
+    else if (c >= 71 && c <= 77 || c === 85 || c === 86) snow = true;
+    else if (c >= 51) rain = true;
+    else other = true;
+  }
+  return snow && rain ? 'Deszcz ze śniegiem' : snow ? 'Śnieg' : rain ? 'Deszcz' : other ? 'Opady' : storm ? 'Burza' : 'Marznący deszcz';
+}
+// ", burza ok. 16:00 i ok. 20:00–22:00" for hours a..b-1, without the kind already said
+function hazards(l, a, b, said) {
+  var text = '', names = ['Burza', 'Marznący deszcz'];
+  for (var k = 0; k < 2; k++) {
+    var first = true;
+    for (var i = a; i < b && names[k] !== said; i++) {
+      if (hazard(l[i].code) !== names[k]) continue;
+      var j = i;
+      while (j + 1 < b && hazard(l[j + 1].code) === names[k]) j++;
+      text += (first ? ', ' + names[k].toLowerCase() : ' i') + ' ok. ' + l[i].h + ':00' + (j > i ? '–' + l[j].end + ':00' : '');
+      first = false; i = j;
+    }
+  }
+  return text;
+}
+// one sentence: when it falls
+function rainText(l) {
+  var n = l.length, a = 0, b, c, i, end = l[n - 1].end, likely = l[0];
+  while (a < n && !l[a].wet) { if (l[a].pr > likely.pr) likely = l[a]; a++; }
+  var maybe = likely.pr >= 20;
+  if (a === n) return likely.pr >= 50 ? 'Możliwe opady ok. ' + likely.h + ':00' : (maybe ? 'Raczej bez opadów do ' : 'Bez opadów do ') + end + ':00';
+  for (b = a; b < n && l[b].wet; b++);
+  var kind = rainKind(l, a, b), top = a, sum = 0;
+  for (i = a; i < b; i++) { sum += l[i].mm; if (l[i].mm > l[top].mm) top = i; }
+  var to = l[b - 1].end;
+  var text = kind + (a === 0 ? (b === n ? ' co najmniej do ' : ' do ok. ') + to + ':00' :
+    b === n ? ' od ok. ' + l[a].h + ':00' : ' ok. ' + l[a].h + ':00–' + to + ':00');
+  if (b - a >= 3 && l[top].mm >= 0.5 && l[top].mm >= 1.5 * sum / (b - a)) text += ', najmocniej ok. ' + l[top].h + ':00';
+  text += hazards(l, a, b, kind);
+  for (i = b; i < n && !l[i].wet; i++);
+  if (i === n) return text;
+  for (c = i; c < n && l[c].wet; c++);
+  var next = rainKind(l, i, c);
+  text += ', potem ' + (next === kind || next === 'Opady' ? 'znów' : next.toLowerCase()) + ' ok. ' + l[i].h + ':00';
+  return text + hazards(l, i, c, next) + hazards(l, c, n);   // a hazard later on is never left out
+}
+function renderRain(d) {
+  var l = nextHours(d);
+  $('rain').textContent = $('eRain').textContent = l.length ? rainText(l).replace(/(ok\.|do|od) /g, '$1\u00a0') : '';   // keeps "ok. 15:00" on one line
+}
 function render(d) {
   lastForecast = d;
   var c = d.current, dl = d.daily;
@@ -597,6 +674,7 @@ function render(d) {
     chip('Wiatr', Math.round(c.wind_speed_10m) + ' km/h') +
     chip('Słońce', hhmm(dl.sunrise[0]) + '–' + hhmm(dl.sunset[0])) + airTag;
 
+  renderRain(d);
   $('eIco').innerHTML = $('nowIco').innerHTML;
   $('eTxt').textContent = w[0];
   $('eTemp').innerHTML = $('nowTemp').innerHTML;

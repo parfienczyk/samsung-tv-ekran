@@ -4,6 +4,9 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+# without git (ZIP copy, refused directory) the checks below would find nothing and look green
+git ls-files --error-unmatch tools/audit.sh >/dev/null || { echo "audit: git does not work here, run it in a git clone" >&2; exit 1; }
+
 OK='✅'; WARN='⚠️'
 row() { echo "| $1 | $2 | $3 |"; }
 
@@ -22,11 +25,16 @@ if [ -z "$tracked" ]; then row "$OK" "Private files (config.js, tv.env, keys, lo
 else row "$WARN" "Private files in git" "**tracked:** $(echo $tracked)"; fi
 
 # 3. secrets in tracked files and in history
-pat='BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_|sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|access_token"? *[:=] *"[A-Za-z0-9]'
+# access_token in any spelling (accessToken, ACCESS_TOKEN), value quoted or not: 8+ characters, so the made-up 'abc123' in test_make_cert.py is not reported
+pat='BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_|sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|[Aa][Cc][Cc][Ee][Ss][Ss][_-]?[Tt][Oo][Kk][Ee][Nn]["'\'']? *[:=] *["'\'']?[A-Za-z0-9._~+/=-]{8,}'
 # file:line only: this report becomes a GitHub issue, so it must never contain the secret itself
-now=$(git grep -nIE "$pat" -- . ':!tools/audit.sh' | cut -d: -f1,2 | head -5 | paste -sd' ' -)
-hist=$(git log -p --all -- . ':!tools/audit.sh' | grep -cE "$pat" || true)
-if [ -z "$now" ] && [ "$hist" = "0" ]; then row "$OK" "Secrets (keys, tokens) in files and history" "none found"
+now=$(git grep -nIE "$pat" -- . ':!tools/audit.sh' | cut -d: -f1,2 | awk 'NR<=5 {printf "%s%s", (NR>1 ? " " : ""), $0} END {if (NR>5) printf " and %d more", NR-5}')
+part=""
+hist=$(git log -p --all -- . ':!tools/audit.sh' | grep -cE "$pat"; exit "${PIPESTATUS[0]}") || part="git log failed"
+# a shallow clone lacks old commits, so a removed secret would not be seen
+[ "$(git rev-parse --is-shallow-repository)" = "false" ] || part="shallow clone, run \`git fetch --unshallow\`"
+if [ -n "$part" ]; then row "$WARN" "Secrets" "**history not fully checked** ($part); files: ${now:-none}; history matches: $hist"
+elif [ -z "$now" ] && [ "$hist" = "0" ]; then row "$OK" "Secrets (keys, tokens) in files and history" "none found"
 else row "$WARN" "Secrets" "**possible secret:** files: ${now:-none}; history matches: $hist"; fi
 
 # 4. plain-HTTP URLs (traffic that can be read or changed on the way)

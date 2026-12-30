@@ -21,6 +21,7 @@ Built for and tested on a 2019 **Samsung UE43RU7402U (Tizen 5.0)**. The on-scree
   below and the stations at the bottom.
 - Current weather, sunrise and sunset, and the next 5 days in an editorial table with temperature range bars coloured by temperature
   ([Open-Meteo](https://open-meteo.com), no API key).
+- One sentence saying when rain or snow is expected in the next 12 hours, e.g. "Deszcz ok. 15:00–18:00".
 - Air quality. In Poland: the official index and measured PM2.5 from the nearest [GIOŚ](https://powietrze.gios.gov.pl)
   station (set `giosStation`). Elsewhere, or when GIOŚ does not answer: European AQI from the CAMS model (Open-Meteo).
   The label shows which source it used.

@@ -1,7 +1,8 @@
-// Tests for the app script in app/index.html: air quality sources, IMGW warnings, remote keys and night hours.
+// Tests for the app script in app/index.html: air quality sources, IMGW warnings, the rain sentence, remote keys and night hours.
 // Runs the inline <script> in a bare sandbox with fake DOM, network and audio. No dependencies.
 // Run: node --test tools/test_app.js
 'use strict';
+process.env.TZ = 'Europe/Warsaw';   // the app shows local time; CI runs in UTC
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -290,4 +291,80 @@ test('IMGW: a known warning stays when IMGW is down, and goes away when it runs 
   assert.strictEqual(app.el('eAlert').className, '');
   const none = start({ imgwTeryt: '1261' }, { forecast: FORECAST, warningsmeteo: [] }, NOW);
   assert.strictEqual(none.el('alert').className, '');
+});
+
+// rain sentence: 2026-12-15 12:20 UTC, forecast time zone UTC+1, so the 12 hours start at 13
+const RAIN_AT = Date.UTC(2026, 11, 15, 12, 20);
+// falls: { hour: [mm, %, code] } for the hour that STARTS then; the API puts it in the next entry
+function hourly(falls) {
+  const h = { time: [], precipitation: [], precipitation_probability: [], weather_code: [] };
+  for (let i = 0; i < 48; i++) {
+    const [mm, pr, code] = falls[i - 1] || [0, 5, 3];
+    h.time.push(new Date(Date.UTC(2026, 11, 15, i)).toISOString().slice(0, 16));
+    h.precipitation.push(mm); h.precipitation_probability.push(pr); h.weather_code.push(code);
+  }
+  return Object.assign({ utc_offset_seconds: 3600, hourly: h }, FORECAST);
+}
+const rainApp = (falls) => start({}, { forecast: hourly(falls) }, RAIN_AT);
+
+test('rain: the sentence says when it rains, for each shape of the day', () => {
+  const R = [0.4, 80, 61], S = [0.4, 80, 73], T = [0.4, 80, 95], I = [0.4, 80, 66];
+  const cases = [
+    [{ 15: R, 16: [2, 90, 63], 17: R }, 'Deszcz ok. 15:00–18:00, najmocniej ok. 16:00'],
+    [{ 13: R, 14: R }, 'Deszcz do ok. 15:00'],
+    [{ 23: S, 24: S }, 'Śnieg od ok. 23:00'],
+    [{ 14: R, 18: R }, 'Deszcz ok. 14:00–15:00, potem znów ok. 18:00'],
+    [{ 14: R, 18: T, 19: T }, 'Deszcz ok. 14:00–15:00, potem burza ok. 18:00'],
+    [{ 14: R, 18: S }, 'Deszcz ok. 14:00–15:00, potem śnieg ok. 18:00'],
+    [{ 14: R, 15: R, 16: T, 17: R }, 'Deszcz ok. 14:00–18:00, burza ok. 16:00'],   // one hour of storm is not a storm all day
+    [{ 14: T, 15: R, 16: T, 17: T }, 'Deszcz ok. 14:00–18:00, burza ok. 14:00 i ok. 16:00–18:00'],
+    [{ 14: T, 15: T }, 'Burza ok. 14:00–16:00'],
+    [{ 14: R, 16: R, 17: I, 20: T }, 'Deszcz ok. 14:00–15:00, potem znów ok. 16:00, marznący deszcz ok. 17:00, burza ok. 20:00'],
+    [{ 15: [0.05, 11, 66] }, 'Marznący deszcz ok. 15:00–16:00'],   // a hazard counts even as a trace
+    [{ 16: [0.08, 18, 71], 17: [0.05, 11, 71] }, 'Możliwe opady ok. 16:00'],   // a trace of snow is not "Bez opadów"
+    [{ 22: R, 23: S }, 'Deszcz ze śniegiem ok. 22:00–0:00'],
+    [{ 15: [0, 80, 3] }, 'Opady ok. 15:00–16:00'],
+    [{ 14: [0, 50, 3], 15: [0, 60, 3] }, 'Możliwe opady ok. 15:00'],
+    [{ 14: R, 15: [0, 60, 3], 16: [0, 55, 3] }, 'Deszcz ok. 14:00–15:00'],   // a chance alone does not make the rain longer
+    [{ 15: [0, 30, 3] }, 'Raczej bez opadów do 1:00'],
+    [{ 12: R, 25: R }, 'Bez opadów do 1:00'],              // already over, and past the 12 hours
+    [Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i, R])), 'Deszcz co najmniej do 1:00'],
+  ];
+  for (const [falls, text] of cases) {
+    const app = rainApp(falls);
+    assert.strictEqual(app.el('rain').textContent.replace(/\u00a0/g, ' '), text);
+    assert.strictEqual(app.el('eRain').textContent, app.el('rain').textContent);   // the evening tile says the same
+  }
+});
+
+test('rain: the sentence moves on with the clock', () => {
+  const app = rainApp({ 13: [1, 80, 61] });
+  assert.match(app.el('rain').textContent, /^Deszcz/);
+  app.ctx.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [RAIN_AT + 36e5])); } };
+  app.ctx.tick();
+  assert.match(app.el('rain').textContent, /^Bez opadów/);
+});
+
+test('rain: without hourly data the sentence hides and the rest of the weather still shows', () => {
+  const app = start({}, Object.assign({ forecast: FORECAST }, MODEL_OK), RAIN_AT);
+  assert.strictEqual(app.el('rain').textContent, '');
+  assert.match(app.el('meta').innerHTML, /Odczuwalna/);
+  assert.strictEqual(app.el('status').className, '');
+});
+
+test('rain: hours match the clock on the screen across a clock change', () => {
+  // first entry's UTC time, offset the API uses for all its labels, hour (UTC) of the rain
+  const at = (utc0, offset, rainUtc, now) => {
+    const h = { time: [], precipitation: [], precipitation_probability: [], weather_code: [] };
+    for (let i = 0; i < 48; i++) {
+      const t = utc0 + i * 36e5, wet = t - 36e5 === rainUtc;
+      h.time.push(new Date(t + offset * 1000).toISOString().slice(0, 16));
+      h.precipitation.push(wet ? 1 : 0); h.precipitation_probability.push(wet ? 80 : 5); h.weather_code.push(wet ? 61 : 3);
+    }
+    const app = start({}, { forecast: Object.assign({ utc_offset_seconds: offset, hourly: h }, FORECAST) }, now);
+    return app.el('rain').textContent.replace(/\u00a0/g, ' ');
+  };
+  // spring 2027-03-28: 05:00 UTC is 7:00, autumn 2027-10-31: 05:00 UTC is 6:00
+  assert.strictEqual(at(Date.UTC(2027, 2, 26, 23), 3600, Date.UTC(2027, 2, 28, 5), Date.UTC(2027, 2, 27, 19)), 'Deszcz ok. 7:00–8:00');
+  assert.strictEqual(at(Date.UTC(2027, 9, 29, 22), 7200, Date.UTC(2027, 9, 31, 5), Date.UTC(2027, 9, 30, 19)), 'Deszcz ok. 6:00–7:00');
 });
